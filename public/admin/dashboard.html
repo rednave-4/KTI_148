@@ -43,18 +43,28 @@
     .stat-card.aktif .stat-value { color: #16a34a; }
     .stat-card.selesai .stat-value { color: #64748b; }
     .stat-card.draft .stat-value { color: #d97706; }
+
+    .toast-notification {
+      position: fixed; top: 20px; right: 20px; z-index: 9999;
+      padding: 12px 20px; border-radius: 8px; color: white;
+      font-weight: 600; box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      transform: translateY(-20px); opacity: 0; transition: all 0.3s ease;
+    }
+    .toast-notification.show { transform: translateY(0); opacity: 1; }
+    .toast-success { background-color: #10b981; }
+    .toast-error { background-color: #ef4444; }
   </style>
 </head>
 <body>
   <nav class="navbar">
     <a href="/admin/dashboard.html" class="nav-brand">Dashboard OSIS</a>
-    <ul class="nav-links">
-      <li><a href="/">Beranda</a></li>
-      <li><a href="/announcements.html">Pengumuman</a></li>
-      <li><a href="/map.html">Denah</a></li>
-      <li><a href="/info.html">Informasi Sekolah</a></li>
-      <li><a href="/admin/dashboard.html" class="active">Dashboard</a></li>
-    </ul>
+      <ul class="nav-links">
+        <li><a href="/">Beranda Publik</a></li>
+        <li><a href="/admin/dashboard.html" class="active">Pengumuman</a></li>
+        <li><a href="/admin/contacts.html">Kontak Unit</a></li>
+        <li><a href="/admin/locations.html">Kelola Lokasi</a></li>
+        <li><a href="/admin/profile.html">Profil Sekolah</a></li>
+      </ul>
     <button type="button" id="logout-btn" class="btn btn-secondary nav-logout">Logout</button>
   </nav>
 

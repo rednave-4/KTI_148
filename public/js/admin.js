@@ -187,23 +187,20 @@ async function handleFormSubmit(e) {
   const method = id ? 'PUT' : 'POST';
 
   try {
-    const res = await fetch(url, {
-      method,
-      body: formData
-    });
-
+    const res = await fetch(url, { method, body: formData });
     const result = await res.json();
 
     if (result.success) {
       document.getElementById('announcement-modal').style.display = 'none';
+      showToast('Pengumuman berhasil disimpan!', 'success');
       loadAdminAnnouncements();
       loadAdminStats();
     } else {
-      alert(result.message || 'Gagal menyimpan data.');
+      showToast(result.message || 'Gagal menyimpan data.', 'error');
     }
   } catch (err) {
     console.error(err);
-    alert('Terjadi kesalahan pada server.');
+    showToast('Terjadi kesalahan pada server.', 'error');
   }
 }
 
@@ -256,7 +253,7 @@ async function editItem(id) {
     }
   } catch (err) {
     console.error('Gagal mengambil data untuk diedit:', err);
-    alert('Gagal memuat data pengumuman.');
+    showToast('Gagal memuat data pengumuman.', 'error');
   }
 }
 
@@ -272,12 +269,13 @@ async function deleteItem(id) {
     if (result.success) {
       loadAdminAnnouncements();
       loadAdminStats();
+      showToast(result.message || 'Pengumuman berhasil dihapus.', 'success');
     } else {
-      alert(result.message || 'Gagal menghapus.');
+      showToast(result.message || 'Gagal menghapus.', 'error');
     }
   } catch (err) {
     console.error(err);
-    alert('Terjadi kesalahan pada server.');
+    showToast('Terjadi kesalahan pada server.', 'error');
   }
 }
 
@@ -289,4 +287,20 @@ function escapeHtml(text) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#039;');
+}
+
+// Tambahkan fungsi showToast di bagian bawah admin.js:
+function showToast(message, type = 'success') {
+  const toast = document.createElement('div');
+  toast.className = `toast-notification toast-${type}`;
+  toast.textContent = message;
+  document.body.appendChild(toast);
+
+  // Trigger animation
+  requestAnimationFrame(() => toast.classList.add('show'));
+
+  setTimeout(() => {
+    toast.classList.remove('show');
+    setTimeout(() => toast.remove(), 300);
+  }, 3000);
 }

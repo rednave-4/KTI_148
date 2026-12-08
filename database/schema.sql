@@ -274,14 +274,3 @@ REPLACE INTO school_profile (profile_id, section_key, title, content) VALUES
 (1, 'sejarah', 'Sejarah Singkat', 'SMA Negeri 10 Samarinda (SMARIDASA) adalah salah satu institusi pendidikan menengah atas unggulan di Kalimantan Timur yang berkomitmen mencetak generasi berprestasi, berkarakter, dan berwawasan global.'),
 (2, 'visi', 'Visi', 'Terwujudnya sekolah unggul yang menghasilkan lulusan cerdas, berakhlak mulia, kompetitif, dan cinta lingkungan.'),
 (3, 'misi', 'Misi', '1. Menyelenggarakan pembelajaran yang efektif dan berorientasi pada pengembangan potensi peserta didik.\n2. Menanamkan nilai keimanan, ketakwaan, dan budi pekerti luhur.\n3. Mendorong keunggulan akademik maupun non-akademik melalui ekstrakurikuler dan kompetisi.');
-
--- =====================================================
--- Tabel chess_rooms
--- =====================================================
-CREATE TABLE IF NOT EXISTS chess_rooms (
-  room_code VARCHAR(10) PRIMARY KEY,
-  game_state JSON NOT NULL,
-  white_connected BOOLEAN DEFAULT TRUE,
-  black_connected BOOLEAN DEFAULT FALSE,
-  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-);

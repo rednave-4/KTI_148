@@ -131,3 +131,53 @@ exports.getLocationBySvgId = async (req, res, next) => {
     next(error);
   }
 };
+
+// --- TAMBAHKAN KODE INI DI PALING BAWAH locationController.js ---
+
+exports.getAdminLocations = async (req, res, next) => {
+  try {
+    const [rows] = await pool.execute(`
+      SELECT l.*, p.name AS parent_name 
+      FROM locations l
+      LEFT JOIN locations p ON l.parent_location_id = p.location_id
+      ORDER BY l.sort_order ASC, l.name ASC
+    `);
+    return res.json({ success: true, data: rows });
+  } catch (error) { next(error); }
+};
+
+exports.createLocation = async (req, res, next) => {
+  try {
+    const { name, location_type, parent_location_id, description, sort_order } = req.body;
+    if (!name || !location_type) return res.status(400).json({ success: false, message: 'Nama dan Tipe wajib diisi.' });
+
+    const [result] = await pool.execute(`
+      INSERT INTO locations (name, location_type, parent_location_id, description, sort_order)
+      VALUES (?, ?, ?, ?, ?)
+    `, [name, location_type, parent_location_id || null, description || null, sort_order || 0]);
+    
+    return res.status(201).json({ success: true, message: 'Lokasi ditambahkan.', location_id: result.insertId });
+  } catch (error) { next(error); }
+};
+
+exports.updateLocation = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { name, location_type, parent_location_id, description, sort_order } = req.body;
+    
+    await pool.execute(`
+      UPDATE locations SET name = ?, location_type = ?, parent_location_id = ?, description = ?, sort_order = ?
+      WHERE location_id = ?
+    `, [name, location_type, parent_location_id || null, description || null, sort_order || 0, id]);
+    
+    return res.json({ success: true, message: 'Lokasi diperbarui.' });
+  } catch (error) { next(error); }
+};
+
+exports.deleteLocation = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    await pool.execute('DELETE FROM locations WHERE location_id = ?', [id]);
+    return res.json({ success: true, message: 'Lokasi dihapus.' });
+  } catch (error) { next(error); }
+};

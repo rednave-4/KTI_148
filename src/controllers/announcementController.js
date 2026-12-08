@@ -1,11 +1,39 @@
 const pool = require('../config/database');
 
-// --- ENDPOINT PUBLIK (Dengan Deteksi Otomatis Status Done + Search & Filter) ---
+// --- ENDPOINT PUBLIK (Dengan Deteksi Otomatis Status Done + Search, Filter & Pagination) ---
 exports.getPublicAnnouncements = async (req, res, next) => {
   try {
-    const { search, category } = req.query;
+    const { search, category, page = 1, limit = 6 } = req.query;
 
-    let query = `
+    const currentPage = Math.max(1, Number.parseInt(page, 10) || 1);
+    const pageLimit = Math.max(1, Math.min(100, Number.parseInt(limit, 10) || 6));
+    const offset = (currentPage - 1) * pageLimit;
+
+    let baseQuery = `
+      FROM announcements a
+      LEFT JOIN locations l ON a.location_id = l.location_id
+      WHERE a.status IN ('published', 'done')
+    `;
+    const params = [];
+
+    if (search && search.trim()) {
+      baseQuery += ` AND (a.title LIKE ? OR a.description LIKE ?)`;
+      const term = `%${search.trim()}%`;
+      params.push(term, term);
+    }
+
+    if (category && category.trim() && category.toLowerCase() !== 'all') {
+      baseQuery += ` AND a.category = ?`;
+      params.push(category.trim().toLowerCase());
+    }
+
+    // Hitung Total Data (untuk Pagination)
+    const [countRows] = await pool.execute(`SELECT COUNT(*) AS total ${baseQuery}`, params);
+    const totalData = countRows[0].total;
+    const totalPages = Math.ceil(totalData / pageLimit);
+
+    // Ambil Data dengan Limit & Offset
+    const selectQuery = `
       SELECT a.announcement_id, a.title, a.slug, a.description, a.event_date,
              a.start_time, a.end_time, a.image_path, a.published_at, a.category,
              l.location_id, l.name AS location_name,
@@ -14,33 +42,23 @@ exports.getPublicAnnouncements = async (req, res, next) => {
                THEN 'done'
                ELSE a.status
              END AS computed_status
-      FROM announcements a
-      LEFT JOIN locations l ON a.location_id = l.location_id
-      WHERE a.status IN ('published', 'done')
-    `;
-
-    const params = [];
-
-    if (search && search.trim()) {
-      query += ` AND (a.title LIKE ? OR a.description LIKE ?)`;
-      const term = `%${search.trim()}%`;
-      params.push(term, term);
-    }
-
-    if (category && category.trim() && category !== 'all') {
-      query += ` AND a.category = ?`;
-      params.push(category.trim().toLowerCase());
-    }
-
-    query += `
+      ${baseQuery}
       ORDER BY 
         CASE WHEN CONCAT(a.event_date, ' ', COALESCE(a.end_time, a.start_time)) < NOW() THEN 1 ELSE 0 END ASC,
         a.published_at DESC
+      LIMIT ? OFFSET ?
     `;
 
-    const [rows] = await pool.execute(query, params);
+    const [rows] = await pool.execute(selectQuery, [...params, pageLimit, offset]);
 
-    return res.json({ success: true, count: rows.length, data: rows });
+    return res.json({
+      success: true,
+      count: rows.length,
+      totalData,
+      totalPages,
+      currentPage,
+      data: rows
+    });
   } catch (error) {
     next(error);
   }
@@ -185,7 +203,7 @@ exports.updateStatus = async (req, res, next) => {
     const { id } = req.params;
     const { status } = req.body;
 
-    if (!['draft', 'published', 'archived'].includes(status.toLowerCase())) {
+    if (!status || !['draft', 'published', 'archived'].includes(status.toLowerCase())) {
       return res.status(400).json({ success: false, message: 'Status tidak valid.' });
     }
 

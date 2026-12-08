@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kelola Profil - Admin SMARIDASA</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+  <nav class="navbar">
+    <a href="/admin/dashboard.html" class="nav-brand">SMARIDASA Admin</a>
+    <ul class="nav-links">
+      <li><a href="/admin/dashboard.html">Pengumuman</a></li>
+      <li><a href="/admin/contacts.html">Kontak Unit</a></li>
+      <li><a href="/admin/locations.html">Kelola Lokasi</a></li>
+      <li><a href="/admin/profile.html" class="active">Profil Sekolah</a></li>
+    </ul>
+  </nav>
+
+  <main class="container" style="max-width: 800px;">
+    <h1 style="color: var(--primary); margin-bottom: 0.5rem;">Kelola Profil Sekolah</h1>
+    <p style="color: var(--text-light); margin-bottom: 1.5rem;">Perbarui teks Sejarah, Visi, dan Misi sekolah.</p>
+
+    <div class="card">
+      <form id="profile-form" style="display: flex; flex-direction: column; gap: 1.5rem;">
+        <div>
+          <label style="font-weight: bold; font-size: 1.1rem; color: var(--primary);">Sejarah Singkat</label>
+          <textarea id="sejarah" rows="4" style="width: 100%; padding: 0.8rem; border-radius: 8px; border: 1px solid var(--border); margin-top: 0.5rem;"></textarea>
+        </div>
+        <div>
+          <label style="font-weight: bold; font-size: 1.1rem; color: var(--primary);">Visi</label>
+          <textarea id="visi" rows="3" style="width: 100%; padding: 0.8rem; border-radius: 8px; border: 1px solid var(--border); margin-top: 0.5rem;"></textarea>
+        </div>
+        <div>
+          <label style="font-weight: bold; font-size: 1.1rem; color: var(--primary);">Misi</label>
+          <textarea id="misi" rows="6" style="width: 100%; padding: 0.8rem; border-radius: 8px; border: 1px solid var(--border); margin-top: 0.5rem;"></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary" style="align-self: flex-start;">Simpan Perubahan</button>
+      </form>
+    </div>
+  </main>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const form = document.getElementById('profile-form');
+      
+      // Load Data
+      try {
+        const res = await fetch('/api/profile');
+        const result = await res.json();
+        if (result.success && result.data) {
+          result.data.forEach(sec => {
+            const el = document.getElementById(sec.section_key);
+            if (el) el.value = sec.content;
+          });
+        }
+      } catch (err) {
+        console.error('Gagal memuat profil:', err);
+      }
+
+      // Submit Data
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const updates = [
+          { section_key: 'sejarah', content: document.getElementById('sejarah').value },
+          { section_key: 'visi', content: document.getElementById('visi').value },
+          { section_key: 'misi', content: document.getElementById('misi').value }
+        ];
+
+        try {
+          for (let update of updates) {
+            await fetch('/api/profile/admin', {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(update)
+            });
+          }
+          alert('Profil sekolah berhasil diperbarui!');
+        } catch (err) {
+          alert('Gagal menyimpan profil.');
+        }
+      });
+    });
+  </script>
+</body>
+</html>

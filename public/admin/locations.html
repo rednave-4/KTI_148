@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kelola Lokasi - Admin SMARIDASA</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+  <nav class="navbar">
+    <a href="/admin/dashboard.html" class="nav-brand">SMARIDASA Admin</a>
+    <ul class="nav-links">
+      <li><a href="/admin/dashboard.html">Pengumuman</a></li>
+      <li><a href="/admin/contacts.html">Kontak Unit</a></li>
+      <li><a href="/admin/locations.html" class="active">Kelola Lokasi</a></li>
+      <li><a href="/admin/profile.html">Profil Sekolah</a></li>
+    </ul>
+  </nav>
+
+  <main class="container">
+    <h1 style="color: var(--primary); margin-bottom: 0.5rem;">Kelola Data Lokasi</h1>
+    <p style="color: var(--text-light); margin-bottom: 1.5rem;">Tambah, ubah, atau hapus gedung, ruangan, dan fasilitas sekolah.</p>
+
+    <div class="card" style="margin-bottom: 2rem;">
+      <h3 id="form-heading" style="color: var(--primary); margin-bottom: 1rem;">Tambah Lokasi Baru</h3>
+      <form id="location-form" style="display: grid; gap: 1rem;">
+        <input type="hidden" id="loc-id">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+          <div>
+            <label>Nama Lokasi *</label>
+            <input type="text" id="loc-name" required style="width: 100%; padding: 0.6rem; border-radius: 8px; border: 1px solid var(--border);">
+          </div>
+          <div>
+            <label>Tipe *</label>
+            <select id="loc-type" required style="width: 100%; padding: 0.6rem; border-radius: 8px; border: 1px solid var(--border);">
+              <option value="BUILDING">Gedung / Bangunan</option>
+              <option value="ROOM">Ruangan / Kelas</option>
+              <option value="FACILITY">Fasilitas / Lapangan</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label>Induk Lokasi (Parent)</label>
+          <select id="loc-parent" style="width: 100%; padding: 0.6rem; border-radius: 8px; border: 1px solid var(--border);">
+            <option value="">-- Tidak ada (Root) --</option>
+          </select>
+        </div>
+        <div>
+          <label>Deskripsi</label>
+          <textarea id="loc-desc" rows="2" style="width: 100%; padding: 0.6rem; border-radius: 8px; border: 1px solid var(--border);"></textarea>
+        </div>
+        <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+          <button type="submit" class="btn btn-primary">Simpan Lokasi</button>
+          <button type="button" class="btn btn-secondary" id="cancel-btn" style="display: none;">Batal Edit</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3 style="color: var(--primary); margin-bottom: 1rem;">Daftar Lokasi</h3>
+      <div class="table-wrapper">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Nama Lokasi</th>
+              <th>Tipe</th>
+              <th>Induk (Parent)</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="locations-body">
+            <tr><td colspan="4">Memuat data...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const form = document.getElementById('location-form');
+      const tbody = document.getElementById('locations-body');
+      const parentSelect = document.getElementById('loc-parent');
+      const cancelBtn = document.getElementById('cancel-btn');
+      let locationsCache = [];
+
+      async function loadLocations() {
+        try {
+          const res = await fetch('/api/locations/admin/list');
+          if (res.status === 401) { window.location.href = '/admin/login.html'; return; }
+          const result = await res.json();
+          locationsCache = result.data || [];
+          renderTable();
+          populateParentDropdown();
+        } catch (err) {
+          tbody.innerHTML = '<tr><td colspan="4">Gagal memuat data.</td></tr>';
+        }
+      }
+
+      function populateParentDropdown() {
+        parentSelect.innerHTML = '<option value="">-- Tidak ada (Root) --</option>';
+        locationsCache.forEach(loc => {
+          if (loc.location_type === 'SCHOOL' || loc.location_type === 'BUILDING') {
+            parentSelect.innerHTML += `<option value="${loc.location_id}">${loc.name}</option>`;
+          }
+        });
+      }
+
+      function renderTable() {
+        if (!locationsCache.length) {
+          tbody.innerHTML = '<tr><td colspan="4">Belum ada data lokasi.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = locationsCache.map(loc => `
+          <tr>
+            <td data-label="Nama"><strong>${escapeHtml(loc.name)}</strong></td>
+            <td data-label="Tipe"><span style="padding: 0.2rem 0.5rem; background: #e2e8f0; border-radius: 4px; font-size: 0.75rem;">${loc.location_type}</span></td>
+            <td data-label="Induk">${escapeHtml(loc.parent_name || '-')}</td>
+            <td data-label="Aksi">
+              <button class="btn btn-secondary" style="padding: 0.3rem 0.6rem; font-size: 0.75rem;" onclick="editLoc(${loc.location_id})">Edit</button>
+              <button class="btn btn-danger" style="padding: 0.3rem 0.6rem; font-size: 0.75rem;" onclick="deleteLoc(${loc.location_id})">Hapus</button>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      window.editLoc = (id) => {
+        const loc = locationsCache.find(l => l.location_id === id);
+        if (!loc) return;
+        document.getElementById('loc-id').value = loc.location_id;
+        document.getElementById('loc-name').value = loc.name;
+        document.getElementById('loc-type').value = loc.location_type;
+        document.getElementById('loc-parent').value = loc.parent_location_id || '';
+        document.getElementById('loc-desc').value = loc.description || '';
+        document.getElementById('form-heading').textContent = 'Edit Lokasi';
+        cancelBtn.style.display = 'inline-block';
+      };
+
+      window.deleteLoc = async (id) => {
+        if (!confirm('Hapus lokasi ini? Data pengumuman yang terhubung akan kehilangan referensi lokasi.')) return;
+        const res = await fetch(`/api/locations/admin/${id}`, { method: 'DELETE' });
+        if ((await res.json()).success) loadLocations();
+      };
+
+      cancelBtn.addEventListener('click', () => {
+        form.reset();
+        document.getElementById('loc-id').value = '';
+        document.getElementById('form-heading').textContent = 'Tambah Lokasi Baru';
+        cancelBtn.style.display = 'none';
+      });
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('loc-id').value;
+        const payload = {
+          name: document.getElementById('loc-name').value.trim(),
+          location_type: document.getElementById('loc-type').value,
+          parent_location_id: document.getElementById('loc-parent').value || null,
+          description: document.getElementById('loc-desc').value.trim()
+        };
+
+        const url = id ? `/api/locations/admin/${id}` : '/api/locations/admin';
+        const method = id ? 'PUT' : 'POST';
+
+        const res = await fetch(url, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        
+        const result = await res.json();
+        if (result.success) {
+          alert('Berhasil disimpan!'); // Bisa diganti toast nanti
+          cancelBtn.click();
+          loadLocations();
+        } else {
+          alert(result.message);
+        }
+      });
+
+      function escapeHtml(text) {
+        if (!text) return '';
+        return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      loadLocations();
+    });
+  </script>
+</body>
+</html>
