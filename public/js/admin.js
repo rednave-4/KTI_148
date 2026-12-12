@@ -1,48 +1,37 @@
 document.addEventListener('DOMContentLoaded', () => {
   checkAuth();
-  loadLocationsDropdown();
   loadAdminStats();
   loadAdminAnnouncements();
 
-  const modal = document.getElementById('announcement-modal');
+  // Pencarian instan di tabel admin
+  const searchInput = document.getElementById('admin-search');
+  if (searchInput) {
+    searchInput.addEventListener('input', (e) => {
+      const keyword = e.target.value.toLowerCase();
+      const rows = document.querySelectorAll('#admin-tbody tr');
 
-  document.getElementById('open-modal-btn').addEventListener('click', () => {
-    document.getElementById('modal-title').innerText = 'Tambah Pengumuman Baru';
-    document.getElementById('announcement-form').reset();
-    document.getElementById('announcement-id').value = '';
-    document.getElementById('category').value = 'umum';
-
-    const oldNotice = document.getElementById('poster-notice');
-    if (oldNotice) oldNotice.remove();
-
-    modal.style.display = 'flex';
-  });
-
-  document.getElementById('close-modal-btn').addEventListener('click', () => {
-    modal.style.display = 'none';
-  });
+      rows.forEach(row => {
+        if (row.querySelector('td[colspan]')) return;
+        const text = row.textContent.toLowerCase();
+        row.style.display = text.includes(keyword) ? '' : 'none';
+      });
+    });
+  }
 
   document.getElementById('logout-btn').addEventListener('click', async () => {
     try {
       await fetch('/api/admin/auth/logout', { method: 'POST' });
-    } catch (err) {
-      console.error('Logout error:', err);
-    }
+    } catch (err) {}
     window.location.href = '/admin/login.html';
   });
-
-  document.getElementById('announcement-form').addEventListener('submit', handleFormSubmit);
 });
 
 async function checkAuth() {
   try {
     const res = await fetch('/api/admin/auth/me');
     const data = await res.json();
-    if (!data.loggedIn) {
-      window.location.href = '/admin/login.html';
-    }
+    if (!data.loggedIn) window.location.href = '/admin/login.html';
   } catch (err) {
-    console.error('Auth check failed:', err);
     window.location.href = '/admin/login.html';
   }
 }
@@ -62,27 +51,6 @@ async function loadAdminStats() {
   }
 }
 
-async function loadLocationsDropdown() {
-  try {
-    const res = await fetch('/api/locations');
-    const result = await res.json();
-    const selectEl = document.getElementById('location_id');
-
-    selectEl.innerHTML = '<option value="">-- Pilih Lokasi Sekolah --</option>';
-
-    if (result.success && result.data) {
-      result.data.forEach(loc => {
-        const option = document.createElement('option');
-        option.value = loc.location_id;
-        option.textContent = `${loc.name} (${loc.location_type})`;
-        selectEl.appendChild(option);
-      });
-    }
-  } catch (err) {
-    console.error('Gagal memuat dropdown lokasi:', err);
-  }
-}
-
 const categoryLabels = {
   umum: 'Umum',
   osis: 'OSIS',
@@ -94,6 +62,27 @@ const categoryLabels = {
 
 async function loadAdminAnnouncements() {
   const tbody = document.getElementById('admin-tbody');
+
+  // 1. Tampilkan Skeleton
+  if (tbody) {
+    tbody.innerHTML = Array(5).fill(`
+      <tr>
+        <td><input type="checkbox" disabled></td>
+        <td><div class="skeleton skeleton-text" style="width: 80%;"></div></td>
+        <td><div class="skeleton skeleton-text" style="width: 50%;"></div></td>
+        <td><div class="skeleton skeleton-text" style="width: 50%;"></div></td>
+        <td><div class="skeleton skeleton-text" style="width: 60%;"></div></td>
+        <td><div class="skeleton skeleton-text" style="width: 40%;"></div></td>
+        <td><div class="skeleton skeleton-text" style="width: 90%;"></div></td>
+      </tr>
+    `).join('');
+  }
+
+  const selectAll = document.getElementById('select-all-ann');
+  const bulkBtn = document.getElementById('execute-bulk-btn');
+  if (selectAll) selectAll.checked = false;
+  if (bulkBtn) bulkBtn.disabled = true;
+
   try {
     const res = await fetch('/api/announcements/admin/list');
     const result = await res.json();
@@ -104,30 +93,26 @@ async function loadAdminAnnouncements() {
       result.data.forEach(item => {
         const status = (item.status || '').toLowerCase();
         const isPublished = status === 'published';
+        const isPinned = item.is_pinned == 1;
 
-        // Warna badge status
-        let badgeStyle = 'background: #fef9c3; color: #854d0e'; // default draft
+        let badgeStyle = 'background: #fef9c3; color: #854d0e';
         if (isPublished) {
           badgeStyle = 'background: #dcfce7; color: #166534';
         } else if (status === 'archived') {
           badgeStyle = 'background: #f1f5f9; color: #475569';
         }
 
-        const categoryLabels = {
-          umum: 'Umum',
-          osis: 'OSIS',
-          akademik: 'Akademik',
-          lomba: 'Lomba',
-          ekstrakurikuler: 'Ekstrakurikuler',
-          lainnya: 'Lainnya'
-        };
         const cat = (item.category || 'umum').toLowerCase();
         const catLabel = categoryLabels[cat] || cat;
+        const pinBadge = isPinned
+          ? `<span style="display:inline-block;margin-right:0.35rem;padding:0.15rem 0.45rem;border-radius:4px;font-size:0.7rem;font-weight:700;background:#fee2e2;color:#991b1b;">📌 PIN</span>`
+          : '';
 
         const tr = document.createElement('tr');
         tr.innerHTML = `
+          <td><input type="checkbox" class="ann-checkbox" value="${item.announcement_id}"></td>
           <td>
-            <strong>${escapeHtml(item.title)}</strong><br>
+            ${pinBadge}<strong>${escapeHtml(item.title)}</strong><br>
             <small style="color:var(--text-light)">Oleh: ${escapeHtml(item.author_name || '-')}</small>
           </td>
           <td>${catLabel}</td>
@@ -138,134 +123,107 @@ async function loadAdminAnnouncements() {
               ${status.toUpperCase()}
             </span>
           </td>
-          <td>
-            <button onclick="editItem(${item.announcement_id})" class="btn" style="padding: 0.3rem 0.6rem; font-size: 0.75rem; margin-right: 0.3rem;">Edit</button>
+          <td style="white-space: nowrap;">
+            <button onclick="window.location.href='/admin/announcement-form.html?id=${item.announcement_id}'" class="btn" style="padding: 0.3rem 0.6rem; font-size: 0.75rem; margin-right: 0.2rem;">Edit</button>
+            <button onclick="window.location.href='/admin/announcement-form.html?clone=${item.announcement_id}'" class="btn btn-secondary" style="padding: 0.3rem 0.6rem; font-size: 0.75rem; margin-right: 0.2rem; background: #e0f2fe; color: #0369a1;">Clone</button>
             <button onclick="deleteItem(${item.announcement_id})" class="btn btn-secondary" style="padding: 0.3rem 0.6rem; font-size: 0.75rem; background: #fee2e2; color: #991b1b;">Hapus</button>
           </td>
         `;
         tbody.appendChild(tr);
       });
+
+      setupBulkActions();
     } else {
-      tbody.innerHTML = '<tr><td colspan="6" style="text-align: center;">Belum ada data pengumuman.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align: center;">Belum ada data pengumuman.</td></tr>';
     }
   } catch (err) {
-    console.error(err);
-    tbody.innerHTML = `
-      <tr>
-        <td colspan="6" style="text-align: center; color: #dc2626; padding: 1.5rem;">
-          Gagal memuat data.<br>
-          <small style="color: var(--text-light);">Periksa koneksi atau pastikan Anda masih login.</small>
-        </td>
-      </tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: #dc2626; padding: 1.5rem;">Gagal memuat data.</td></tr>`;
   }
 }
 
-async function handleFormSubmit(e) {
-  e.preventDefault();
+function setupBulkActions() {
+  const selectAll = document.getElementById('select-all-ann');
+  const checkboxes = document.querySelectorAll('.ann-checkbox');
+  const btn = document.getElementById('execute-bulk-btn');
+  const actionSelect = document.getElementById('bulk-action-select');
 
-  const id = document.getElementById('announcement-id').value;
-  const formData = new FormData();
+  if (!selectAll || !btn || !actionSelect) return;
 
-  formData.append('title', document.getElementById('title').value);
-  formData.append('description', document.getElementById('description').value);
-  formData.append('event_date', document.getElementById('event_date').value);
-  formData.append('start_time', document.getElementById('start_time').value);
-  formData.append('end_time', document.getElementById('end_time').value || '');
-  formData.append('location_id', document.getElementById('location_id').value || '');
-  formData.append('status', document.getElementById('status').value.toLowerCase());
-  formData.append('category', document.getElementById('category').value.toLowerCase());
+  const syncButtonState = () => {
+    const checkedCount = Array.from(checkboxes).filter(c => c.checked).length;
+    selectAll.checked = checkboxes.length > 0 && checkedCount === checkboxes.length;
+    btn.disabled = checkedCount === 0;
+  };
 
-  const posterFile = document.getElementById('poster').files[0];
-  if (posterFile) {
-    formData.append('poster', posterFile);
-  }
-
-  const url = id
-    ? `/api/announcements/admin/${id}`
-    : '/api/announcements/admin';
-
-  const method = id ? 'PUT' : 'POST';
-
-  try {
-    const res = await fetch(url, { method, body: formData });
-    const result = await res.json();
-
-    if (result.success) {
-      document.getElementById('announcement-modal').style.display = 'none';
-      showToast('Pengumuman berhasil disimpan!', 'success');
-      loadAdminAnnouncements();
-      loadAdminStats();
-    } else {
-      showToast(result.message || 'Gagal menyimpan data.', 'error');
-    }
-  } catch (err) {
-    console.error(err);
-    showToast('Terjadi kesalahan pada server.', 'error');
-  }
-}
-
-async function editItem(id) {
-  try {
-    await loadLocationsDropdown();
-
-    const res = await fetch('/api/announcements/admin/list');
-    const result = await res.json();
-
-    if (result.success) {
-      const item = result.data.find(a => a.announcement_id === id);
-
-      if (item) {
-        document.getElementById('announcement-id').value = item.announcement_id;
-        document.getElementById('title').value = item.title || '';
-        document.getElementById('description').value = item.description || '';
-        document.getElementById('event_date').value = item.event_date ? item.event_date.split('T')[0] : '';
-        document.getElementById('start_time').value = item.start_time || '';
-        document.getElementById('end_time').value = item.end_time || '';
-        document.getElementById('status').value = (item.status || 'draft').toLowerCase();
-        document.getElementById('category').value = (item.category || 'umum').toLowerCase();
-
-        const locationSelect = document.getElementById('location_id');
-        locationSelect.value = item.location_id ? String(item.location_id) : '';
-
-        const posterInput = document.getElementById('poster');
-        posterInput.value = '';
-
-        let posterNotice = document.getElementById('poster-notice');
-        if (!posterNotice) {
-          posterNotice = document.createElement('small');
-          posterNotice.id = 'poster-notice';
-          posterNotice.style.color = 'var(--text-light)';
-          posterNotice.style.display = 'block';
-          posterNotice.style.marginTop = '0.4rem';
-          posterInput.parentNode.appendChild(posterNotice);
-        }
-
-        if (item.image_path) {
-          posterNotice.innerHTML = `Poster saat ini sudah ada. Biarkan kosong jika tidak ingin mengubahnya. 
-            (<a href="${item.image_path}" target="_blank">Lihat Poster</a>)`;
-        } else {
-          posterNotice.innerText = 'Belum ada poster yang diunggah.';
-        }
-
-        document.getElementById('modal-title').innerText = 'Edit Pengumuman';
-        document.getElementById('announcement-modal').style.display = 'flex';
+  // Logic Select All
+  selectAll.addEventListener('change', (e) => {
+    checkboxes.forEach(cb => {
+      const row = cb.closest('tr');
+      if (row && row.style.display === 'none') {
+        cb.checked = false;
+        return;
       }
+      cb.checked = e.target.checked;
+    });
+    syncButtonState();
+  });
+
+  // Logic per Checkbox
+  checkboxes.forEach(cb => {
+    cb.addEventListener('change', syncButtonState);
+  });
+
+  // Logic Eksekusi
+  btn.onclick = async () => {
+    const action = actionSelect.value;
+    if (!action) {
+      showToast('Pilih aksi terlebih dahulu!', 'error');
+      return;
     }
-  } catch (err) {
-    console.error('Gagal mengambil data untuk diedit:', err);
-    showToast('Gagal memuat data pengumuman.', 'error');
-  }
+
+    const selectedIds = Array.from(checkboxes).filter(c => c.checked).map(c => c.value);
+    if (selectedIds.length === 0) {
+      showToast('Pilih minimal satu data!', 'error');
+      return;
+    }
+
+    if (action === 'delete' && !confirm(`Yakin ingin menghapus ${selectedIds.length} pengumuman sekaligus?`)) {
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Memproses...';
+
+    try {
+      const res = await fetch('/api/announcements/admin/bulk', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids: selectedIds, action })
+      });
+      const result = await res.json();
+
+      if (result.success) {
+        showToast(result.message || 'Aksi massal berhasil!', 'success');
+        await Promise.all([loadAdminAnnouncements(), loadAdminStats()]);
+        selectAll.checked = false;
+        actionSelect.value = '';
+      } else {
+        showToast(result.message || 'Gagal menerapkan aksi massal.', 'error');
+      }
+    } catch (err) {
+      showToast('Terjadi kesalahan server.', 'error');
+    } finally {
+      btn.textContent = 'Terapkan ke yang Dipilih';
+      syncButtonState();
+    }
+  };
 }
 
 async function deleteItem(id) {
   if (!confirm('Apakah Anda yakin ingin menghapus pengumuman ini?')) return;
-
   try {
-    const res = await fetch(`/api/announcements/admin/${id}`, {
-      method: 'DELETE'
-    });
+    const res = await fetch(`/api/announcements/admin/${id}`, { method: 'DELETE' });
     const result = await res.json();
-
     if (result.success) {
       loadAdminAnnouncements();
       loadAdminStats();
@@ -274,7 +232,6 @@ async function deleteItem(id) {
       showToast(result.message || 'Gagal menghapus.', 'error');
     }
   } catch (err) {
-    console.error(err);
     showToast('Terjadi kesalahan pada server.', 'error');
   }
 }
@@ -289,14 +246,12 @@ function escapeHtml(text) {
     .replace(/'/g, '&#039;');
 }
 
-// Tambahkan fungsi showToast di bagian bawah admin.js:
 function showToast(message, type = 'success') {
   const toast = document.createElement('div');
   toast.className = `toast-notification toast-${type}`;
   toast.textContent = message;
   document.body.appendChild(toast);
 
-  // Trigger animation
   requestAnimationFrame(() => toast.classList.add('show'));
 
   setTimeout(() => {

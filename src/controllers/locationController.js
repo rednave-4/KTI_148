@@ -132,7 +132,7 @@ exports.getLocationBySvgId = async (req, res, next) => {
   }
 };
 
-// --- TAMBAHKAN KODE INI DI PALING BAWAH locationController.js ---
+// --- ENDPOINT ADMIN LOKASI ---
 
 exports.getAdminLocations = async (req, res, next) => {
   try {
@@ -179,5 +179,17 @@ exports.deleteLocation = async (req, res, next) => {
     const { id } = req.params;
     await pool.execute('DELETE FROM locations WHERE location_id = ?', [id]);
     return res.json({ success: true, message: 'Lokasi dihapus.' });
+  } catch (error) { next(error); }
+};
+
+exports.getPublicMapMapping = async (req, res, next) => {
+  try {
+    const [rows] = await pool.execute(`
+      SELECT me.svg_element_id, l.name, l.location_id
+      FROM map_elements me
+      JOIN locations l ON me.location_id = l.location_id
+      WHERE l.is_active = 1
+    `);
+    return res.json({ success: true, data: rows });
   } catch (error) { next(error); }
 };

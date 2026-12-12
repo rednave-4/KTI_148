@@ -5,16 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sistem Informasi & Denah Interaktif SMAN 10 Samarinda</title>
   <link rel="stylesheet" href="/css/style.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.8/purify.min.js"></script>
 </head>
 <body>
   <!-- Navbar -->
   <nav class="navbar">
     <a href="/" class="nav-brand">SMARIDASA</a>
     <ul class="nav-links">
-      <li><a href="/" class="active">Beranda</a></li>
+      <!-- Pindahkan class="active" ke menu yang sedang dibuka -->
+      <li><a href="/">Beranda</a></li>
       <li><a href="/announcements.html">Pengumuman</a></li>
       <li><a href="/map.html">Denah Sekolah</a></li>
       <li><a href="/info.html">Informasi Sekolah</a></li>
+      <!-- Menu Login/Dashboard (Otomatis diurus oleh main.js) -->
       <li><a href="/admin/login.html">Login</a></li>
     </ul>
   </nav>

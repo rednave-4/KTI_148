@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Daftar Pengumuman - SMARIDASA</title>
   <link rel="stylesheet" href="/css/style.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.8/purify.min.js"></script>
   <style>
     .filters-bar {
       display: flex;
@@ -69,6 +70,44 @@
     .cat-ekstrakurikuler { background: #e0f2fe; color: #075985; }
     .cat-lainnya { background: #f1f5f9; color: #475569; }
 
+    .cal-day-cell {
+      min-height: 92px;
+      padding: 0.45rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--card, var(--white));
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+    .cal-day-cell.empty {
+      background: transparent;
+      border-style: dashed;
+      opacity: 0.45;
+      min-height: 70px;
+    }
+    .cal-day-num {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-light);
+    }
+    .cal-event-chip {
+      font-size: 0.72rem;
+      line-height: 1.25;
+      padding: 0.2rem 0.35rem;
+      border-radius: 5px;
+      background: var(--primary);
+      color: #fff;
+      text-decoration: none;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .cal-event-chip.pinned {
+      background: #ef4444;
+    }
+
     html.dark .search-box input,
     html.dark .filter-select,
     html.dark .sort-select {
@@ -88,10 +127,12 @@
   <nav class="navbar">
     <a href="/" class="nav-brand">SMARIDASA</a>
     <ul class="nav-links">
+      <!-- Pindahkan class="active" ke menu yang sedang dibuka -->
       <li><a href="/">Beranda</a></li>
-      <li><a href="/announcements.html" class="active">Pengumuman</a></li>
+      <li><a href="/announcements.html">Pengumuman</a></li>
       <li><a href="/map.html">Denah Sekolah</a></li>
       <li><a href="/info.html">Informasi Sekolah</a></li>
+      <!-- Menu Login/Dashboard (Otomatis diurus oleh main.js) -->
       <li><a href="/admin/login.html">Login</a></li>
     </ul>
   </nav>
@@ -99,6 +140,11 @@
   <main class="container">
     <h1 style="margin-bottom: 0.5rem; color: var(--primary);">Semua Pengumuman Kegiatan Sekolah</h1>
     <p style="color: var(--text-light); margin-bottom: 1.5rem;">Menampilkan seluruh kegiatan dan informasi resmi SMARIDASA.</p>
+
+    <div style="display: flex; gap: 0.5rem; margin-bottom: 1rem; justify-content: flex-end;">
+      <button type="button" id="btn-view-list" class="btn" style="background: var(--primary); color: white; padding: 0.5rem 1rem;">📋 Daftar</button>
+      <button type="button" id="btn-view-calendar" class="btn btn-secondary" style="padding: 0.5rem 1rem;">📅 Kalender</button>
+    </div>
 
     <div class="filters-bar">
       <div class="search-filter-group">
@@ -128,6 +174,19 @@
 
     <div id="announcements-list">
       <p>Memuat daftar pengumuman...</p>
+    </div>
+
+    <!-- Wadah Kalender (Tersembunyi by default) -->
+    <div id="calendar-container" style="display: none; margin-bottom: 2rem;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+        <button type="button" id="prev-month-cal" class="btn btn-secondary" style="padding: 0.4rem 0.8rem;">‹</button>
+        <h3 id="current-month-label" style="margin: 0; color: var(--primary);"></h3>
+        <button type="button" id="next-month-cal" class="btn btn-secondary" style="padding: 0.4rem 0.8rem;">›</button>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.5rem; text-align: center; font-weight: bold; margin-bottom: 0.5rem; font-size: 0.85rem; color: var(--text-light);">
+        <div>Min</div><div>Sen</div><div>Sel</div><div>Rab</div><div>Kam</div><div>Jum</div><div>Sab</div>
+      </div>
+      <div id="calendar-grid-body" style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.5rem;"></div>
     </div>
 
     <!-- TAMBAHKAN KODE INI UNTUK PAGINATION -->

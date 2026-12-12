@@ -61,8 +61,23 @@ app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, '../public/index.html'));
 });
 
+// Fallback 404 Page (Harus di paling bawah sebelum Error Handler)
+app.use((req, res, next) => {
+  // Jika request adalah API, kirim JSON
+  if (req.originalUrl.startsWith('/api')) {
+    return res.status(404).json({ success: false, message: 'Endpoint API tidak ditemukan.' });
+  }
+  // Jika request adalah halaman web, kirim file 404.html
+  res.status(404).sendFile(path.join(__dirname, '../public/404.html'));
+});
+
 // Global Error Handler Middleware
+// const errorHandler = require('./middleware/errorHandler');
+// app.use(errorHandler);
 const errorHandler = require('./middleware/errorHandler');
 app.use(errorHandler);
+
+const commentRoutes = require('./routes/commentRoutes');
+app.use('/api/announcements', commentRoutes);
 
 module.exports = app;

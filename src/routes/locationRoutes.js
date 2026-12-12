@@ -6,6 +6,7 @@ const { requireAdmin } = require('../middleware/auth');
 // PUBLIC
 router.get('/', locationController.getLocations);
 router.get('/search', locationController.searchLocations);
+router.get('/public-map-mapping', locationController.getPublicMapMapping);
 router.get('/by-svg/:svgId', locationController.getLocationBySvgId);
 router.get('/:id', locationController.getLocationById);
 router.get('/:id/navigation', locationController.getNavigationData);

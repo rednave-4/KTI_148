@@ -3,11 +3,11 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 let currentActiveElement = null;
+let publicMapData = {};
 
 let mapScale = 1;
 let mapX = 0;
 let mapY = 0;
-let isPanning = false;
 let startX = 0;
 let startY = 0;
 
@@ -52,14 +52,42 @@ function setupMapZoom() {
   const zoomInBtn = document.getElementById('zoom-in') || document.getElementById('zoom-in-btn');
   const zoomOutBtn = document.getElementById('zoom-out') || document.getElementById('zoom-out-btn');
   const zoomResetBtn = document.getElementById('zoom-reset') || document.getElementById('zoom-reset-btn');
+  const fullscreenBtn = document.getElementById('btn-fullscreen');
 
   if (zoomInBtn) zoomInBtn.addEventListener('click', () => zoomBy(0.25));
   if (zoomOutBtn) zoomOutBtn.addEventListener('click', () => zoomBy(-0.25));
   if (zoomResetBtn) zoomResetBtn.addEventListener('click', resetMapTransform);
 
+  // --- LOGIKA FULLSCREEN ---
+  if (fullscreenBtn && viewport) {
+    const syncFullscreenButton = () => {
+      const isFs = viewport.classList.contains('is-fullscreen');
+      fullscreenBtn.textContent = isFs ? '✖' : '⛶';
+      fullscreenBtn.title = isFs ? 'Keluar Layar Penuh' : 'Layar Penuh';
+    };
+
+    fullscreenBtn.addEventListener('click', () => {
+      viewport.classList.toggle('is-fullscreen');
+      if (viewport.classList.contains('is-fullscreen')) {
+        resetMapTransform();
+      }
+      syncFullscreenButton();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && viewport.classList.contains('is-fullscreen')) {
+        viewport.classList.remove('is-fullscreen');
+        syncFullscreenButton();
+      }
+    });
+  }
+
   if (!viewport || !container) return;
 
+  // --- LOGIKA ZOOM (Hanya aktif jika tahan CTRL) ---
   viewport.addEventListener('wheel', (e) => {
+    if (!e.ctrlKey) return;
+
     e.preventDefault();
     const rect = viewport.getBoundingClientRect();
     const cx = e.clientX - rect.left;
@@ -67,11 +95,16 @@ function setupMapZoom() {
     zoomBy(e.deltaY < 0 ? 0.15 : -0.15, cx, cy);
   }, { passive: false });
 
+  // --- LOGIKA GESER (PAN) YANG LEBIH PINTAR ---
+  let isDragging = false;
+  let hasDragged = false;
+  let initialPinchDistance = 0;
+
   viewport.addEventListener('mousedown', (e) => {
     if (e.button !== 0) return;
-    if (e.target.closest('.map-location')) return;
 
-    isPanning = true;
+    isDragging = true;
+    hasDragged = false;
     startX = e.clientX - mapX;
     startY = e.clientY - mapY;
     viewport.classList.add('is-panning', 'dragging');
@@ -79,38 +112,81 @@ function setupMapZoom() {
   });
 
   window.addEventListener('mousemove', (e) => {
-    if (!isPanning) return;
-    mapX = e.clientX - mapX;
+    if (!isDragging) return;
+
+    const dx = e.clientX - (startX + mapX);
+    const dy = e.clientY - (startY + mapY);
+
+    if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
+      hasDragged = true;
+    }
+
     mapX = e.clientX - startX;
     mapY = e.clientY - startY;
     applyMapTransform();
   });
 
   window.addEventListener('mouseup', () => {
-    if (!isPanning) return;
-    isPanning = false;
+    if (!isDragging) return;
+    isDragging = false;
     viewport.classList.remove('is-panning', 'dragging');
     container.classList.remove('dragging');
+
+    setTimeout(() => { hasDragged = false; }, 50);
   });
 
-  container.addEventListener('touchstart', (e) => {
-    if (e.target.closest('.map-location')) return;
-    if (e.touches.length !== 1) return;
+  container.addEventListener('click', (e) => {
+    if (hasDragged) {
+      e.stopPropagation();
+      e.preventDefault();
+    }
+  }, true);
 
-    isPanning = true;
-    startX = e.touches[0].clientX - mapX;
-    startY = e.touches[0].clientY - mapY;
+  // --- LOGIKA MOBILE (TOUCH) ---
+  container.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 1) {
+      isDragging = true;
+      hasDragged = false;
+      startX = e.touches[0].clientX - mapX;
+      startY = e.touches[0].clientY - mapY;
+    } else if (e.touches.length === 2) {
+      isDragging = false;
+      initialPinchDistance = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+    }
   }, { passive: true });
 
   window.addEventListener('touchmove', (e) => {
-    if (!isPanning || e.touches.length !== 1) return;
-    mapX = e.touches[0].clientX - startX;
-    mapY = e.touches[0].clientY - startY;
-    applyMapTransform();
+    if (e.touches.length === 1 && isDragging) {
+      const dx = e.touches[0].clientX - (startX + mapX);
+      const dy = e.touches[0].clientY - (startY + mapY);
+      if (Math.abs(dx) > 5 || Math.abs(dy) > 5) hasDragged = true;
+
+      mapX = e.touches[0].clientX - startX;
+      mapY = e.touches[0].clientY - startY;
+      applyMapTransform();
+    } else if (e.touches.length === 2 && initialPinchDistance > 0) {
+      const currentDistance = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+      const factor = currentDistance / initialPinchDistance;
+      const rect = viewport.getBoundingClientRect();
+      const cx = (e.touches[0].clientX + e.touches[1].clientX) / 2 - rect.left;
+      const cy = (e.touches[0].clientY + e.touches[1].clientY) / 2 - rect.top;
+      zoomBy(factor > 1 ? 0.05 : -0.05, cx, cy);
+      initialPinchDistance = currentDistance;
+    }
   }, { passive: true });
 
-  window.addEventListener('touchend', () => {
-    isPanning = false;
+  window.addEventListener('touchend', (e) => {
+    if (e.touches.length < 2) initialPinchDistance = 0;
+    if (e.touches.length === 0) {
+      isDragging = false;
+      setTimeout(() => { hasDragged = false; }, 50);
+    }
   });
 }
 
@@ -119,6 +195,22 @@ async function initMapSystem() {
   const searchInput = document.getElementById('map-search-input');
 
   if (!mapSelect) return;
+
+  try {
+    const res = await fetch('/api/locations/public-map-mapping');
+    const result = await res.json();
+    if (result.success) {
+      publicMapData = {};
+      result.data.forEach((item) => {
+        publicMapData[item.svg_element_id] = {
+          name: item.name,
+          location_id: item.location_id
+        };
+      });
+    }
+  } catch (err) {
+    console.error('Gagal load mapping publik:', err);
+  }
 
   const initialSvgPath = mapSelect.options[mapSelect.selectedIndex].getAttribute('data-svg');
   await loadSvgMap(initialSvgPath);
@@ -166,23 +258,7 @@ async function loadSvgMap(svgPath) {
 }
 
 function isGenericSvgId(id) {
-  if (!id) return true;
-  return (
-    id.startsWith('path') ||
-    id.startsWith('rect') ||
-    id.startsWith('layer') ||
-    id.startsWith('svg') ||
-    id.startsWith('defs') ||
-    id.startsWith('clip') ||
-    id.startsWith('filter') ||
-    id.startsWith('linear') ||
-    id.startsWith('stop') ||
-    id.startsWith('lpe_') ||
-    id.startsWith('text') ||
-    id.startsWith('tspan') ||
-    id === 'UNIDENTIFIED' ||
-    (id.startsWith('g') && id.length <= 5)
-  );
+  return false;
 }
 
 function findMeaningfulTarget(el) {
@@ -199,20 +275,42 @@ async function bindSvgElements() {
     const svgRoot = document.querySelector('#svg-container svg');
     if (!svgRoot) return;
 
+    const tooltip = document.getElementById('map-tooltip');
     const allElements = svgRoot.querySelectorAll('[id]');
 
     allElements.forEach((el) => {
       const elementId = el.getAttribute('id');
-      if (isGenericSvgId(elementId)) return;
+      if (!elementId || elementId === 'layer1' || elementId === 'svg1') return;
 
       el.classList.add('map-location');
+      el.style.cursor = 'pointer';
+
+      el.addEventListener('mouseenter', () => {
+        const meaningful = findMeaningfulTarget(el);
+        const targetId = meaningful.getAttribute('id') || elementId;
+        const data = publicMapData[targetId] || publicMapData[elementId];
+        if (data && tooltip) {
+          tooltip.textContent = data.name;
+          tooltip.style.display = 'block';
+        }
+      });
+
+      el.addEventListener('mousemove', (e) => {
+        if (tooltip && tooltip.style.display === 'block') {
+          tooltip.style.left = `${e.clientX + 15}px`;
+          tooltip.style.top = `${e.clientY + 15}px`;
+        }
+      });
+
+      el.addEventListener('mouseleave', () => {
+        if (tooltip) tooltip.style.display = 'none';
+      });
 
       el.addEventListener('click', (e) => {
         e.stopPropagation();
 
         const meaningful = findMeaningfulTarget(el);
         const id = meaningful.getAttribute('id');
-        if (!id || isGenericSvgId(id)) return;
 
         highlightSvgElement(meaningful);
         fetchLocationDetailBySvgId(id);
@@ -271,7 +369,6 @@ async function fetchLocationDetailBySvgId(svgElementId) {
   if (!svgElementId) return;
 
   try {
-    // Endpoint yang benar: by-svg
     const response = await fetch(`/api/locations/by-svg/${encodeURIComponent(svgElementId)}`);
     const result = await response.json();
 
@@ -282,12 +379,22 @@ async function fetchLocationDetailBySvgId(svgElementId) {
       descEl.innerText = loc.description || 'Tidak ada deskripsi tambahan.';
       renderLocationPhoto(loc.photo_url);
 
-      // Parent: sembunyikan jika hanya nama sekolah
+      let htmlExtra = '';
       if (loc.parent_name && loc.parent_name !== 'SMA Negeri 10 Samarinda') {
-        extraEl.innerHTML = `<p style="font-size: 0.85rem; color: var(--text-light);"><strong>Bagian dari:</strong> ${escapeHtml(loc.parent_name)}</p>`;
-      } else {
-        extraEl.innerHTML = '';
+        htmlExtra += `<p style="font-size: 0.85rem; color: var(--text-light); margin-bottom: 0.75rem;"><strong>Bagian dari:</strong> ${escapeHtml(loc.parent_name)}</p>`;
       }
+
+      htmlExtra += `
+        <div style="display: flex; flex-direction: column; gap: 0.5rem; margin-top: 1rem;">
+          <a href="/announcements.html?search=${encodeURIComponent(loc.name)}" class="btn" style="font-size: 0.8rem; padding: 0.5rem; text-align: center;">
+            📢 Lihat Pengumuman di Sini
+          </a>
+          <button type="button" onclick="copyLocationLink(${loc.location_id})" class="btn btn-secondary" style="font-size: 0.8rem; padding: 0.5rem;">
+            🔗 Bagikan Tautan Lokasi
+          </button>
+        </div>
+      `;
+      extraEl.innerHTML = htmlExtra;
     } else {
       typeBadge.innerText = 'LOKASI';
       titleEl.innerText = svgElementId.replace(/-/g, ' ').toUpperCase();
@@ -304,6 +411,15 @@ async function fetchLocationDetailBySvgId(svgElementId) {
     extraEl.innerHTML = '';
   }
 }
+
+window.copyLocationLink = function (locationId) {
+  const url = `${window.location.origin}/map.html?location_id=${locationId}`;
+  navigator.clipboard.writeText(url).then(() => {
+    alert('Tautan lokasi berhasil disalin!');
+  }).catch(() => {
+    alert('Gagal menyalin tautan.');
+  });
+};
 
 function setupSearch(searchInput) {
   const dropdown = document.getElementById('search-results');

@@ -12,10 +12,12 @@
   <nav class="navbar">
     <a href="/" class="nav-brand">SMARIDASA</a>
     <ul class="nav-links">
+      <!-- Pindahkan class="active" ke menu yang sedang dibuka -->
       <li><a href="/">Beranda</a></li>
       <li><a href="/announcements.html">Pengumuman</a></li>
-      <li><a href="/map.html" class="active">Denah Sekolah</a></li>
+      <li><a href="/map.html">Denah Sekolah</a></li>
       <li><a href="/info.html">Informasi Sekolah</a></li>
+      <!-- Menu Login/Dashboard (Otomatis diurus oleh main.js) -->
       <li><a href="/admin/login.html">Login</a></li>
     </ul>
   </nav>
@@ -32,6 +34,7 @@
       </div>
 
       <div class="map-zoom-controls" style="display: flex; gap: 0.4rem; align-items: center;">
+        <button type="button" id="btn-fullscreen" class="btn btn-secondary" title="Layar Penuh" style="padding: 0.4rem 0.7rem;">⛶</button>
         <button type="button" id="zoom-in" class="btn btn-secondary" title="Perbesar" style="padding: 0.4rem 0.7rem;">+</button>
         <button type="button" id="zoom-out" class="btn btn-secondary" title="Perkecil" style="padding: 0.4rem 0.7rem;">−</button>
         <button type="button" id="zoom-reset" class="btn btn-secondary" title="Reset" style="padding: 0.4rem 0.7rem;">⟲</button>
@@ -51,6 +54,15 @@
     <div class="map-page-layout">
       <!-- Wrapper Zoom/Pan + Container Penampung SVG -->
       <div class="map-viewport" id="map-viewport">
+
+        <div id="map-tooltip"></div>
+        <div class="map-legend">
+          <div class="legend-item"><div class="legend-color" style="background:#ef4444;"></div> Area Akademik</div>
+          <div class="legend-item"><div class="legend-color" style="background:#10b981;"></div> Fasilitas / Lapangan</div>
+          <div class="legend-item"><div class="legend-color" style="background:#3b82f6;"></div> Ruangan Khusus</div>
+        </div>
+        <button type="button" class="btn-back-center" onclick="resetMapTransform()">🎯 Tengahkan Peta</button>
+
         <div class="svg-viewport" id="svg-container">
           <p style="color: var(--text-light);">Memuat peta SVG...</p>
         </div>

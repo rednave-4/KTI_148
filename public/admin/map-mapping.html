@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pemetaan Peta SVG - Admin</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/admin.css">
+  <style>
+    .map-container { position: relative; border: 2px dashed #ccc; border-radius: 8px; background: #e8f0e8; padding: 1rem; overflow: hidden; }
+    .map-container svg { width: 100%; height: auto; max-height: 600px; }
+    .map-container [id] { cursor: crosshair; }
+    .map-container [id]:hover { opacity: 0.7; }
+    .highlight-edit { fill: rgba(255, 165, 0, 0.5) !important; stroke: orange !important; stroke-width: 3px !important; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <a href="/admin/dashboard.html" class="nav-brand">SMARIDASA Admin</a>
+    <ul class="nav-links">
+      <!-- Pindahkan class="active" ke menu yang sedang dibuka -->
+      <li><a href="/admin/dashboard.html">Pengumuman</a></li>
+      <li><a href="/admin/contacts.html">Kontak Unit</a></li>
+      <li><a href="/admin/locations.html">Kelola Lokasi</a></li>
+      <li><a href="/admin/map-mapping.html">Pemetaan Peta</a></li>
+      <li><a href="/admin/profile.html">Profil Sekolah</a></li>
+      <li><a href="/" target="_blank">Lihat Situs</a></li>
+    </ul>
+    <button type="button" id="logout-btn" class="btn btn-secondary nav-logout">Logout</button>
+  </nav>
+
+  <main class="container">
+    <h1 style="color: var(--primary); margin-bottom: 0.5rem;">Pemetaan Elemen Peta (SVG)</h1>
+    <p style="color: var(--text-light); margin-bottom: 1.5rem;">Klik pada gambar gedung/ruangan di bawah, lalu pilih nama lokasi dari database untuk menghubungkannya.</p>
+
+    <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem;">
+      
+      <!-- Wadah Peta SVG -->
+      <div class="card" style="padding: 0;">
+        <div class="map-container" id="svg-edit-container">
+          <p style="text-align: center; color: #666;">Memuat peta...</p>
+        </div>
+      </div>
+
+      <!-- Panel Form Pemetaan -->
+      <div class="card">
+        <h3 style="color: var(--primary); margin-bottom: 1rem;">Hubungkan Elemen</h3>
+        <div style="margin-bottom: 1rem;">
+          <label style="font-weight: bold; font-size: 0.9rem;">ID Elemen SVG yang Dipilih:</label>
+          <input type="text" id="selected-svg-id" readonly style="width: 100%; padding: 0.6rem; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; margin-top: 0.3rem;" placeholder="Klik area di peta...">
+        </div>
+        <div style="margin-bottom: 1.5rem;">
+          <label style="font-weight: bold; font-size: 0.9rem;">Pilih Lokasi Database:</label>
+          <select id="location-select" style="width: 100%; padding: 0.6rem; border: 1px solid var(--border); border-radius: 6px; margin-top: 0.3rem;">
+            <option value="">-- Pilih Lokasi --</option>
+          </select>
+        </div>
+        <button id="save-mapping-btn" class="btn" style="width: 100%;" disabled>Simpan Pemetaan</button>
+        
+        <hr style="margin: 1.5rem 0; border: none; border-top: 1px solid var(--border);">
+        
+        <h3 style="color: var(--primary); margin-bottom: 0.5rem;">Daftar Pemetaan</h3>
+        <div id="mapping-list" style="max-height: 200px; overflow-y: auto; font-size: 0.85rem;">
+          <p style="color: var(--text-light);">Memuat...</p>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const svgContainer = document.getElementById('svg-edit-container');
+      const svgIdInput = document.getElementById('selected-svg-id');
+      const locationSelect = document.getElementById('location-select');
+      const saveBtn = document.getElementById('save-mapping-btn');
+      const mappingList = document.getElementById('mapping-list');
+      
+      const MAP_ID = 1; // Asumsi ID 1 adalah Kampus Utama
+
+      // 1. Load Peta SVG
+      try {
+        const res = await fetch('/assets/maps/campus.svg');
+        const svgText = await res.text();
+        svgContainer.innerHTML = svgText;
+        
+                // Pasang event klik pada seluruh area SVG
+        svgContainer.addEventListener('click', (e) => {
+          e.stopPropagation();
+          
+          let clicked = e.target;
+          // Cari pembungkus grup <g> terdekat. Jika tidak ada, pakai elemen yang diklik.
+          let target = clicked.closest('g') || clicked;
+          
+          // Abaikan jika yang diklik adalah background utama atau layer dasar
+          if (target.id === 'layer1' || target.tagName === 'svg') {
+             target = clicked;
+          }
+
+          // Hapus highlight lama
+          svgContainer.querySelectorAll('.highlight-edit').forEach(h => h.classList.remove('highlight-edit'));
+          // Highlight yang baru (seluruh grup)
+          target.classList.add('highlight-edit');
+          
+          // Jika elemen belum punya ID, kita buatkan ID otomatis sementara
+          let elId = target.getAttribute('id');
+          if (!elId) {
+              elId = 'group-' + Math.floor(Math.random() * 10000);
+              target.setAttribute('id', elId);
+          }
+          
+          // Set ID ke form
+          svgIdInput.value = elId;
+          saveBtn.disabled = false;
+        });
+      } catch (err) {
+        svgContainer.innerHTML = '<p style="color: red;">Gagal memuat SVG.</p>';
+      }
+
+      // 2. Load Dropdown Lokasi
+      try {
+        const res = await fetch('/api/locations');
+        const result = await res.json();
+        if (result.success) {
+          result.data.forEach(loc => {
+            locationSelect.innerHTML += `<option value="${loc.location_id}">${loc.name} (${loc.location_type})</option>`;
+          });
+        }
+      } catch (err) { console.error(err); }
+
+      // 3. Load Daftar Pemetaan yang sudah ada
+      async function loadMappings() {
+        try {
+          const res = await fetch('/api/locations/admin/map-elements');
+          const result = await res.json();
+          if (result.success && result.data.length > 0) {
+            mappingList.innerHTML = result.data.map(m => `
+              <div style="display: flex; justify-content: space-between; padding: 0.4rem 0; border-bottom: 1px dashed var(--border);">
+                <div>
+                  <strong style="color: var(--primary);">${m.svg_element_id}</strong><br>
+                  <span style="color: var(--text-light);">➔ ${m.location_name}</span>
+                </div>
+                <button onclick="deleteMapping(${m.map_element_id})" style="background:none; border:none; color: #ef4444; cursor: pointer;">✖</button>
+              </div>
+            `).join('');
+          } else {
+            mappingList.innerHTML = '<p style="color: var(--text-light);">Belum ada pemetaan.</p>';
+          }
+        } catch (err) { console.error(err); }
+      }
+      loadMappings();
+
+      // 4. Simpan Pemetaan
+      saveBtn.addEventListener('click', async () => {
+        const svgId = svgIdInput.value;
+        const locId = locationSelect.value;
+        if (!svgId || !locId) return alert('Pilih elemen peta dan lokasi!');
+
+        saveBtn.textContent = 'Menyimpan...';
+        try {
+          const res = await fetch('/api/locations/admin/map-elements', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ map_id: MAP_ID, location_id: locId, svg_element_id: svgId })
+          });
+          const result = await res.json();
+          if (result.success) {
+            alert('Berhasil disimpan!');
+            loadMappings();
+            svgContainer.querySelectorAll('.highlight-edit').forEach(h => h.classList.remove('highlight-edit'));
+            svgIdInput.value = '';
+            saveBtn.disabled = true;
+          } else {
+            alert(result.message);
+          }
+        } catch (err) { alert('Gagal menyimpan.'); }
+        saveBtn.textContent = 'Simpan Pemetaan';
+      });
+
+      // Fungsi Hapus Pemetaan
+      window.deleteMapping = async (id) => {
+        if (!confirm('Hapus pemetaan ini?')) return;
+        await fetch(`/api/locations/admin/map-elements/${id}`, { method: 'DELETE' });
+        loadMappings();
+      };
+    });
+  </script>
+  <button id="theme-toggle" class="floating-theme-btn" aria-label="Ganti Tema">🌙</button>
+  <script>
+    // Script Universal Dark Mode Admin
+    document.addEventListener("DOMContentLoaded", () => {
+      const toggleBtn = document.getElementById('theme-toggle');
+      if (!toggleBtn) return;
+      
+      const updateThemeIcon = () => {
+        const isDark = document.documentElement.classList.contains('dark');
+        toggleBtn.textContent = isDark ? '☀️' : '🌙';
+      };
+
+      const savedTheme = localStorage.getItem('theme') || 'light';
+      if (savedTheme === 'dark') document.documentElement.classList.add('dark');
+      updateThemeIcon();
+
+      toggleBtn.addEventListener('click', () => {
+        document.documentElement.classList.toggle('dark');
+        const activeTheme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+        localStorage.setItem('theme', activeTheme);
+        updateThemeIcon();
+      });
+    });
+  </script>
+</body>
+</html>

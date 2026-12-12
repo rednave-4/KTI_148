@@ -11,11 +11,15 @@
   <nav class="navbar">
     <a href="/admin/dashboard.html" class="nav-brand">SMARIDASA Admin</a>
     <ul class="nav-links">
+      <!-- Pindahkan class="active" ke menu yang sedang dibuka -->
       <li><a href="/admin/dashboard.html">Pengumuman</a></li>
       <li><a href="/admin/contacts.html">Kontak Unit</a></li>
-      <li><a href="/admin/locations.html" class="active">Kelola Lokasi</a></li>
+      <li><a href="/admin/locations.html">Kelola Lokasi</a></li>
+      <li><a href="/admin/map-mapping.html">Pemetaan Peta</a></li>
       <li><a href="/admin/profile.html">Profil Sekolah</a></li>
+      <li><a href="/" target="_blank">Lihat Situs</a></li>
     </ul>
+    <button type="button" id="logout-btn" class="btn btn-secondary nav-logout">Logout</button>
   </nav>
 
   <main class="container">
@@ -185,6 +189,30 @@
       }
 
       loadLocations();
+    });
+  </script>
+  <button id="theme-toggle" class="floating-theme-btn" aria-label="Ganti Tema">🌙</button>
+  <script>
+    // Script Universal Dark Mode Admin
+    document.addEventListener("DOMContentLoaded", () => {
+      const toggleBtn = document.getElementById('theme-toggle');
+      if (!toggleBtn) return;
+      
+      const updateThemeIcon = () => {
+        const isDark = document.documentElement.classList.contains('dark');
+        toggleBtn.textContent = isDark ? '☀️' : '🌙';
+      };
+
+      const savedTheme = localStorage.getItem('theme') || 'light';
+      if (savedTheme === 'dark') document.documentElement.classList.add('dark');
+      updateThemeIcon();
+
+      toggleBtn.addEventListener('click', () => {
+        document.documentElement.classList.toggle('dark');
+        const activeTheme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+        localStorage.setItem('theme', activeTheme);
+        updateThemeIcon();
+      });
     });
   </script>
 </body>

@@ -19,8 +19,8 @@ CREATE TABLE IF NOT EXISTS admins (
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Gunakan REPLACE INTO agar jika username 'admin' sudah ada, datanya ditimpa/diperbarui
-REPLACE INTO admins (username, password_hash, full_name)
+-- Gunakan INSERT IGNORE INTO agar jika username 'admin' sudah ada, datanya ditimpa/diperbarui
+INSERT IGNORE INTO admins (username, password_hash, full_name)
 VALUES ('admin', '$argon2id$v=19$m=65536,t=3,p=4$tyguG14rc+qzLFHWoV57FQ$c3KWwTYMdABGSEgfRiA7/ZfrcHZKoqrsByDi5ySi3pY', 'Administrator SMAN 10');
 
 -- =====================================================
@@ -153,7 +153,7 @@ CREATE TABLE IF NOT EXISTS school_profile (
 -- =====================================================
 -- Seed Data untuk Tabel locations (Hierarki SMA Negeri 10 Samarinda)
 -- =====================================================
-REPLACE INTO locations (location_id, parent_location_id, name, location_type, description, sort_order) VALUES
+INSERT IGNORE INTO locations (location_id, parent_location_id, name, location_type, description, sort_order) VALUES
 -- 1. ROOT SCHOOL
 (1, NULL, 'SMA Negeri 10 Samarinda', 'SCHOOL', 'Komplek Utama Sekolah', 1),
 
@@ -212,13 +212,13 @@ REPLACE INTO locations (location_id, parent_location_id, name, location_type, de
 -- =====================================================
 -- Seed Data untuk Tabel maps
 -- =====================================================
-REPLACE INTO maps (map_id, location_id, map_name, map_type, svg_path, is_active) VALUES
+INSERT IGNORE INTO maps (map_id, location_id, map_name, map_type, svg_path, is_active) VALUES
 (1, 1, 'Denah Kampus Utama', 'CAMPUS', '/assets/maps/campus.svg', 1);
 
 -- =====================================================
 -- Seed Data untuk Tabel map_elements (Mapping SVG ID -> Location ID)
 -- =====================================================
-REPLACE INTO map_elements (map_id, location_id, svg_element_id) VALUES
+INSERT IGNORE INTO map_elements (map_id, location_id, svg_element_id) VALUES
 -- Area Akademik
 (1, 10, 'Gedung-Borneo-1'),
 (1, 11, 'Gedung-Borneo-2'),
@@ -262,7 +262,7 @@ REPLACE INTO map_elements (map_id, location_id, svg_element_id) VALUES
 -- =====================================================
 -- Seed Data untuk Tabel contacts
 -- =====================================================
-REPLACE INTO contacts (contact_id, unit_name, description, phone, email, sort_order, is_active) VALUES
+INSERT IGNORE INTO contacts (contact_id, unit_name, description, phone, email, sort_order, is_active) VALUES
 (1, 'Tata Usaha (TU)', 'Layanan administrasi kesiswaan dan surat-menyurat.', '(0541) 123456', NULL, 1, 1),
 (2, 'Bimbingan Konseling (BK)', 'Konsultasi akademik dan pengembangan karier siswa.', '(0541) 123457', NULL, 2, 1),
 (3, 'Perpustakaan SMARIDASA', 'Pusat literasi dan referensi belajar siswa.', '(0541) 123458', NULL, 3, 1);
@@ -270,7 +270,7 @@ REPLACE INTO contacts (contact_id, unit_name, description, phone, email, sort_or
 -- =====================================================
 -- Seed Data untuk Tabel school_profile
 -- =====================================================
-REPLACE INTO school_profile (profile_id, section_key, title, content) VALUES
+INSERT IGNORE INTO school_profile (profile_id, section_key, title, content) VALUES
 (1, 'sejarah', 'Sejarah Singkat', 'SMA Negeri 10 Samarinda (SMARIDASA) adalah salah satu institusi pendidikan menengah atas unggulan di Kalimantan Timur yang berkomitmen mencetak generasi berprestasi, berkarakter, dan berwawasan global.'),
 (2, 'visi', 'Visi', 'Terwujudnya sekolah unggul yang menghasilkan lulusan cerdas, berakhlak mulia, kompetitif, dan cinta lingkungan.'),
 (3, 'misi', 'Misi', '1. Menyelenggarakan pembelajaran yang efektif dan berorientasi pada pengembangan potensi peserta didik.\n2. Menanamkan nilai keimanan, ketakwaan, dan budi pekerti luhur.\n3. Mendorong keunggulan akademik maupun non-akademik melalui ekstrakurikuler dan kompetisi.');

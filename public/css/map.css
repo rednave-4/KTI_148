@@ -77,7 +77,7 @@
   color: var(--text-light);
 }
 
-/* Tombol Zoom */
+/* Tombol Zoom & Fullscreen */
 .map-zoom-controls {
   display: flex;
   gap: 0.4rem;
@@ -193,4 +193,115 @@ html.dark .map-viewport {
 html.dark .info-badge {
   background: var(--bg);
   color: var(--link);
+}
+
+/* ==================== FITUR BARU PETA ==================== */
+
+/* 1. Tooltip Hover */
+#map-tooltip {
+  position: fixed;
+  background: rgba(15, 23, 42, 0.95);
+  color: #ffffff;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  pointer-events: none;
+  z-index: 100000;
+  display: none;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* 2. Efek Animasi Sorotan (Pulse Effect) */
+@keyframes pulse-highlight {
+  0% { opacity: 1; stroke-width: 5; filter: drop-shadow(0 0 5px rgba(245, 158, 11, 0.6)); }
+  50% { opacity: 0.6; stroke-width: 8; filter: drop-shadow(0 0 15px rgba(245, 158, 11, 1)); }
+  100% { opacity: 1; stroke-width: 5; filter: drop-shadow(0 0 5px rgba(245, 158, 11, 0.6)); }
+}
+
+.map-location-highlight {
+  animation: pulse-highlight 2s infinite;
+  stroke: #f59e0b !important;
+  stroke-dasharray: 10 5; /* Membuat garis putus-putus */
+}
+
+/* 3. Legenda Peta */
+.map-legend {
+  position: absolute;
+  bottom: 15px;
+  left: 15px;
+  background: rgba(255, 255, 255, 0.95);
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 0.75rem;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+html.dark .map-legend { background: rgba(46, 46, 46, 0.95); }
+.legend-item { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--text); }
+.legend-color { width: 12px; height: 12px; border-radius: 3px; }
+
+/* 4. Tombol Kembali ke Tengah */
+.btn-back-center {
+  position: absolute;
+  bottom: 15px;
+  right: 15px;
+  z-index: 10;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border);
+  padding: 8px 14px;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s;
+}
+.btn-back-center:hover { background: var(--primary); color: #fff; transform: translateY(-2px); }
+
+/* ==================== FULLSCREEN MODE ==================== */
+.map-viewport.is-fullscreen {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 99999;
+  border-radius: 0;
+  border: none;
+  background: var(--bg);
+}
+
+.map-viewport.is-fullscreen .svg-viewport {
+  height: 100vh;
+  min-height: 100vh;
+}
+
+.map-viewport.is-fullscreen #svg-container svg {
+  max-height: 92vh;
+}
+
+.map-viewport.is-fullscreen .btn-back-center {
+  bottom: 30px;
+  right: 30px;
+}
+
+.map-viewport.is-fullscreen .map-legend {
+  bottom: 30px;
+  left: 30px;
+}
+
+/* Dark Mode Otomatis untuk Peta SVG */
+html.dark #svg-container svg {
+  filter: brightness(0.7) contrast(1.2);
+  transition: filter 0.3s ease;
 }

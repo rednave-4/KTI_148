@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>404 - Halaman Tidak Ditemukan</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .error-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 70vh;
+      text-align: center;
+      padding: 2rem;
+    }
+    .error-code {
+      font-size: 8rem;
+      font-weight: 900;
+      color: var(--primary);
+      line-height: 1;
+      margin-bottom: 1rem;
+      text-shadow: 4px 4px 0px var(--border);
+    }
+    .error-message {
+      font-size: 1.2rem;
+      color: var(--text-light);
+      margin-bottom: 2rem;
+      max-width: 500px;
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <a href="/" class="nav-brand">SMARIDASA</a>
+    <ul class="nav-links">
+      <li><a href="/">Beranda</a></li>
+      <li><a href="/announcements.html">Pengumuman</a></li>
+      <li><a href="/map.html">Denah Sekolah</a></li>
+      <li><a href="/info.html">Informasi Sekolah</a></li>
+    </ul>
+  </nav>
+
+  <main class="error-container">
+    <div class="error-code">404</div>
+    <h1 style="color: var(--text); margin-bottom: 0.5rem;">Waduh, Anda Tersesat!</h1>
+    <p class="error-message">Halaman yang Anda cari tidak ada di dalam denah sistem kami. Mungkin tautannya salah, atau halaman sudah dihapus.</p>
+    <a href="/" class="btn" style="font-size: 1.1rem; padding: 0.8rem 1.5rem;">🏠 Kembali ke Beranda</a>
+  </main>
+
+  <footer>
+    <p>&copy; TIM KTI - 148: Jonathan Doxan P. ; Raphael Evander L.R. ; Zacky Ayyatullah</p>
+  </footer>
+
+<button id="theme-toggle" class="floating-theme-btn" aria-label="Ganti Tema">🌙</button>
+    <script>
+    // Script Universal Dark Mode Admin
+    document.addEventListener("DOMContentLoaded", () => {
+      const toggleBtn = document.getElementById('theme-toggle');
+      if (!toggleBtn) return;
+      
+      const updateThemeIcon = () => {
+        const isDark = document.documentElement.classList.contains('dark');
+        toggleBtn.textContent = isDark ? '☀️' : '🌙';
+      };
+
+      const savedTheme = localStorage.getItem('theme') || 'light';
+      if (savedTheme === 'dark') document.documentElement.classList.add('dark');
+      updateThemeIcon();
+
+      toggleBtn.addEventListener('click', () => {
+        document.documentElement.classList.toggle('dark');
+        const activeTheme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+        localStorage.setItem('theme', activeTheme);
+        updateThemeIcon();
+      });
+    });
+  </script>
+</body>
+</html>

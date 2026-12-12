@@ -57,21 +57,26 @@
 </head>
 <body>
   <nav class="navbar">
-    <a href="/admin/dashboard.html" class="nav-brand">Dashboard OSIS</a>
-      <ul class="nav-links">
-        <li><a href="/">Beranda Publik</a></li>
-        <li><a href="/admin/dashboard.html" class="active">Pengumuman</a></li>
-        <li><a href="/admin/contacts.html">Kontak Unit</a></li>
-        <li><a href="/admin/locations.html">Kelola Lokasi</a></li>
-        <li><a href="/admin/profile.html">Profil Sekolah</a></li>
-      </ul>
+    <a href="/admin/dashboard.html" class="nav-brand">SMARIDASA Admin</a>
+    <ul class="nav-links">
+      <!-- Pindahkan class="active" ke menu yang sedang dibuka -->
+      <li><a href="/admin/dashboard.html">Pengumuman</a></li>
+      <li><a href="/admin/contacts.html">Kontak Unit</a></li>
+      <li><a href="/admin/locations.html">Kelola Lokasi</a></li>
+      <li><a href="/admin/map-mapping.html">Pemetaan Peta</a></li>
+      <li><a href="/admin/profile.html">Profil Sekolah</a></li>
+      <li><a href="/" target="_blank">Lihat Situs</a></li>
+    </ul>
     <button type="button" id="logout-btn" class="btn btn-secondary nav-logout">Logout</button>
   </nav>
 
   <main class="container">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 0.75rem;">
       <h2>Manajemen Pengumuman Kegiatan</h2>
-      <button id="open-modal-btn" class="btn">+ Tambah Pengumuman</button>
+      <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+        <a href="/api/announcements/admin/export" class="btn btn-secondary" style="background: #10b981; color: white; border: none;">📥 Export CSV</a>
+        <a href="/admin/announcement-form.html" class="btn">+ Tambah Pengumuman</a>
+      </div>
     </div>
 
     <div class="stats-grid" id="stats-grid">
@@ -93,10 +98,32 @@
       </div>
     </div>
 
+    <div class="card" style="padding: 1rem; margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+      <h3 style="margin: 0; color: var(--primary);">Daftar Pengumuman</h3>
+      <div style="position: relative; width: 300px; max-width: 100%;">
+        <input type="text" id="admin-search" placeholder="Cari judul atau lokasi..." style="width: 100%; padding: 0.6rem 1rem 0.6rem 2.5rem; border: 1px solid var(--border); border-radius: 8px;">
+        <span style="position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: var(--text-light);">🔍</span>
+      </div>
+    </div>
+
+    <!-- Panel Bulk Action -->
+    <div class="card" style="padding: 1rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
+      <span style="font-weight: 600; font-size: 0.9rem; color: var(--text-light);">Aksi Massal:</span>
+      <select id="bulk-action-select" style="padding: 0.5rem; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text);">
+        <option value="">-- Pilih Aksi --</option>
+        <option value="published">Terbitkan (Published)</option>
+        <option value="draft">Jadikan Draft</option>
+        <option value="archived">Arsipkan (Archived)</option>
+        <option value="delete" style="color: red;">Hapus Terpilih</option>
+      </select>
+      <button id="execute-bulk-btn" class="btn btn-secondary" disabled>Terapkan ke yang Dipilih</button>
+    </div>
+
     <div class="card table-wrapper">
       <table id="admin-table" class="admin-table">
         <thead>
           <tr>
+            <th style="width: 40px;"><input type="checkbox" id="select-all-ann"></th>
             <th>Judul</th>
             <th>Kategori</th>
             <th>Tanggal</th>
@@ -107,81 +134,12 @@
         </thead>
         <tbody id="admin-tbody">
           <tr>
-            <td colspan="6" style="text-align: center;">Memuat data...</td>
+            <td colspan="7" style="text-align: center;">Memuat data...</td>
           </tr>
         </tbody>
       </table>
     </div>
   </main>
-
-  <!-- Modal Form -->
-  <div id="announcement-modal" class="modal">
-    <div class="modal-content">
-      <h3 id="modal-title" style="margin-bottom: 1rem; color: var(--primary);">Tambah Pengumuman Baru</h3>
-      <form id="announcement-form" enctype="multipart/form-data">
-        <input type="hidden" id="announcement-id">
-        <div class="form-group">
-          <label>Judul Kegiatan</label>
-          <input type="text" id="title" required>
-        </div>
-        <div class="form-group">
-          <label>Deskripsi</label>
-          <textarea id="description" rows="4" required></textarea>
-        </div>
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-          <div class="form-group">
-            <label>Tanggal Pelaksanaan</label>
-            <input type="date" id="event_date" required>
-          </div>
-          <div class="form-group">
-            <label>Kategori</label>
-            <select id="category">
-              <option value="umum">Umum</option>
-              <option value="osis">OSIS</option>
-              <option value="akademik">Akademik</option>
-              <option value="lomba">Lomba</option>
-              <option value="ekstrakurikuler">Ekstrakurikuler</option>
-              <option value="lainnya">Lainnya</option>
-            </select>
-          </div>
-        </div>
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-          <div class="form-group">
-            <label>Status Publikasi</label>
-            <select id="status">
-              <option value="draft">Draft</option>
-              <option value="published">Published</option>
-              <option value="archived">Archived</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label>Lokasi Kegiatan</label>
-            <select id="location_id">
-              <option value="">-- Pilih Lokasi Sekolah --</option>
-            </select>
-          </div>
-        </div>
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-          <div class="form-group">
-            <label>Waktu Mulai</label>
-            <input type="time" id="start_time" required>
-          </div>
-          <div class="form-group">
-            <label>Waktu Selesai (Opsional)</label>
-            <input type="time" id="end_time">
-          </div>
-        </div>
-        <div class="form-group">
-          <label>Poster Kegiatan (Opsional - Maks 5MB)</label>
-          <input type="file" id="poster" accept="image/jpeg,image/png,image/webp">
-        </div>
-        <div style="display: flex; justify-content: flex-end; gap: 1rem; margin-top: 1.5rem;">
-          <button type="button" id="close-modal-btn" class="btn btn-secondary">Batal</button>
-          <button type="submit" class="btn">Simpan</button>
-        </div>
-      </form>
-    </div>
-  </div>
 
   <script src="/js/admin.js"></script>
 

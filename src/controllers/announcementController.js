@@ -35,7 +35,7 @@ exports.getPublicAnnouncements = async (req, res, next) => {
     // Ambil Data dengan Limit & Offset
     const selectQuery = `
       SELECT a.announcement_id, a.title, a.slug, a.description, a.event_date,
-             a.start_time, a.end_time, a.image_path, a.published_at, a.category,
+             a.start_time, a.end_time, a.image_path, a.published_at, a.category, a.is_pinned,
              l.location_id, l.name AS location_name,
              CASE 
                WHEN a.status = 'published' AND CONCAT(a.event_date, ' ', COALESCE(a.end_time, a.start_time)) < NOW() 
@@ -44,6 +44,7 @@ exports.getPublicAnnouncements = async (req, res, next) => {
              END AS computed_status
       ${baseQuery}
       ORDER BY 
+        a.is_pinned DESC,
         CASE WHEN CONCAT(a.event_date, ' ', COALESCE(a.end_time, a.start_time)) < NOW() THEN 1 ELSE 0 END ASC,
         a.published_at DESC
       LIMIT ? OFFSET ?
@@ -69,7 +70,7 @@ exports.getPublicAnnouncementById = async (req, res, next) => {
     const { id } = req.params;
     const [rows] = await pool.execute(`
       SELECT a.announcement_id, a.title, a.slug, a.description, a.event_date,
-             a.start_time, a.end_time, a.image_path, a.published_at, a.category,
+             a.start_time, a.end_time, a.image_path, a.published_at, a.category, a.is_pinned,
              l.location_id, l.name AS location_name, l.parent_location_id
       FROM announcements a
       LEFT JOIN locations l ON a.location_id = l.location_id
@@ -94,7 +95,7 @@ exports.getAdminAnnouncements = async (req, res, next) => {
       FROM announcements a
       LEFT JOIN locations l ON a.location_id = l.location_id
       LEFT JOIN admins adm ON a.admin_id = adm.admin_id
-      ORDER BY a.created_at DESC
+      ORDER BY a.is_pinned DESC, a.created_at DESC
     `);
 
     return res.json({ success: true, data: rows });
@@ -133,7 +134,7 @@ exports.getAdminStats = async (req, res, next) => {
 
 exports.createAnnouncement = async (req, res, next) => {
   try {
-    const { title, description, event_date, start_time, end_time, location_id, status, category } = req.body;
+    const { title, description, event_date, start_time, end_time, location_id, status, category, is_pinned } = req.body;
     const admin_id = req.session.admin.id;
     const image_path = req.file ? `/uploads/posters/${req.file.filename}` : null;
 
@@ -144,12 +145,13 @@ exports.createAnnouncement = async (req, res, next) => {
     const annStatus = status ? status.toLowerCase() : 'published';
     const annCategory = category ? category.toLowerCase() : 'umum';
     const published_at = (annStatus === 'published') ? new Date() : null;
+    const pinnedValue = is_pinned === true || is_pinned === 1 || is_pinned === '1' || is_pinned === 'true' ? 1 : 0;
 
     const [result] = await pool.execute(`
       INSERT INTO announcements 
-      (admin_id, location_id, title, description, event_date, start_time, end_time, image_path, category, status, published_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `, [admin_id, location_id || null, title, description, event_date, start_time, end_time || null, image_path, annCategory, annStatus, published_at]);
+      (admin_id, location_id, title, description, event_date, start_time, end_time, image_path, category, status, published_at, is_pinned)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `, [admin_id, location_id || null, title, description, event_date, start_time, end_time || null, image_path, annCategory, annStatus, published_at, pinnedValue]);
 
     return res.status(201).json({
       success: true,
@@ -164,9 +166,9 @@ exports.createAnnouncement = async (req, res, next) => {
 exports.updateAnnouncement = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { title, description, event_date, start_time, end_time, location_id, status, category } = req.body;
+    const { title, description, event_date, start_time, end_time, location_id, status, category, is_pinned } = req.body;
 
-    const [existing] = await pool.execute('SELECT image_path, status FROM announcements WHERE announcement_id = ?', [id]);
+    const [existing] = await pool.execute('SELECT image_path, status, is_pinned FROM announcements WHERE announcement_id = ?', [id]);
     if (existing.length === 0) {
       return res.status(404).json({ success: false, message: 'Pengumuman tidak ditemukan.' });
     }
@@ -178,6 +180,9 @@ exports.updateAnnouncement = async (req, res, next) => {
 
     const annStatus = status ? status.toLowerCase() : existing[0].status;
     const annCategory = category ? category.toLowerCase() : 'umum';
+    const pinnedValue = is_pinned !== undefined
+      ? (is_pinned === true || is_pinned === 1 || is_pinned === '1' || is_pinned === 'true' ? 1 : 0)
+      : (existing[0].is_pinned ? 1 : 0);
 
     let published_at = null;
     if (annStatus === 'published' && existing[0].status !== 'published') {
@@ -187,10 +192,10 @@ exports.updateAnnouncement = async (req, res, next) => {
     await pool.execute(`
       UPDATE announcements 
       SET title = ?, description = ?, event_date = ?, start_time = ?, end_time = ?, 
-          location_id = ?, image_path = ?, category = ?, status = ?,
+          location_id = ?, image_path = ?, category = ?, status = ?, is_pinned = ?,
           published_at = COALESCE(?, published_at)
       WHERE announcement_id = ?
-    `, [title, description, event_date, start_time, end_time || null, location_id || null, image_path, annCategory, annStatus, published_at, id]);
+    `, [title, description, event_date, start_time, end_time || null, location_id || null, image_path, annCategory, annStatus, pinnedValue, published_at, id]);
 
     return res.json({ success: true, message: 'Pengumuman berhasil diperbarui.' });
   } catch (error) {
@@ -235,6 +240,78 @@ exports.deleteAnnouncement = async (req, res, next) => {
     }
 
     return res.json({ success: true, message: 'Pengumuman berhasil dihapus.' });
+  } catch (error) {
+    next(error);
+  }
+};
+
+exports.bulkAction = async (req, res, next) => {
+  try {
+    const { ids, action } = req.body;
+    if (!ids || !Array.isArray(ids) || ids.length === 0) {
+      return res.status(400).json({ success: false, message: 'Pilih minimal satu pengumuman.' });
+    }
+
+    const cleanIds = ids
+      .map((id) => Number.parseInt(id, 10))
+      .filter((id) => Number.isInteger(id) && id > 0);
+
+    if (cleanIds.length === 0) {
+      return res.status(400).json({ success: false, message: 'ID pengumuman tidak valid.' });
+    }
+
+    // Buat placeholder (?,?,?) sesuai jumlah ID
+    const placeholders = cleanIds.map(() => '?').join(',');
+
+    if (action === 'delete') {
+      // Gunakan query() bukan execute() untuk IN clause dinamis
+      await pool.query(`DELETE FROM announcements WHERE announcement_id IN (${placeholders})`, cleanIds);
+    } else if (['published', 'draft', 'archived'].includes(action)) {
+      const publishedClause = action === 'published' ? ', published_at = COALESCE(published_at, NOW())' : '';
+      await pool.query(
+        `UPDATE announcements SET status = ? ${publishedClause} WHERE announcement_id IN (${placeholders})`,
+        [action, ...cleanIds]
+      );
+    } else {
+      return res.status(400).json({ success: false, message: 'Aksi tidak valid.' });
+    }
+
+    return res.json({ success: true, message: 'Aksi massal berhasil diterapkan.' });
+  } catch (error) {
+    next(error);
+  }
+};
+
+exports.exportCSV = async (req, res, next) => {
+  try {
+    const [rows] = await pool.execute(`
+      SELECT a.announcement_id, a.title, a.category, a.event_date, a.start_time, a.end_time, a.status, l.name AS location_name, adm.full_name AS author_name
+      FROM announcements a
+      LEFT JOIN locations l ON a.location_id = l.location_id
+      LEFT JOIN admins adm ON a.admin_id = adm.admin_id
+      ORDER BY a.created_at DESC
+    `);
+
+    // Buat Header CSV
+    let csv = 'ID,Judul,Kategori,Tanggal,Waktu Mulai,Waktu Selesai,Lokasi,Status,Penulis\n';
+    
+    // Isi Data
+    rows.forEach(row => {
+      const title = `"${(row.title || '').replace(/"/g, '""')}"`;
+      const category = `"${row.category || ''}"`;
+      const date = row.event_date ? row.event_date.split('T')[0] : '';
+      const start = row.start_time || '';
+      const end = row.end_time || '';
+      const location = `"${(row.location_name || 'Area Sekolah').replace(/"/g, '""')}"`;
+      const status = `"${row.status || ''}"`;
+      const author = `"${(row.author_name || '').replace(/"/g, '""')}"`;
+      
+      csv += `${row.announcement_id},${title},${category},${date},${start},${end},${location},${status},${author}\n`;
+    });
+
+    res.header('Content-Type', 'text/csv');
+    res.attachment(`Data_Pengumuman_${Date.now()}.csv`);
+    return res.send(csv);
   } catch (error) {
     next(error);
   }
