@@ -11,35 +11,26 @@
   <nav class="navbar">
     <a href="/" class="nav-brand">SMARIDASA</a>
     <ul class="nav-links">
-      <!-- Pindahkan class="active" ke menu yang sedang dibuka -->
       <li><a href="/">Beranda</a></li>
       <li><a href="/announcements.html">Pengumuman</a></li>
       <li><a href="/map.html">Denah Sekolah</a></li>
       <li><a href="/info.html">Informasi Sekolah</a></li>
-      <!-- Menu Login/Dashboard (Otomatis diurus oleh main.js) -->
       <li><a href="/admin/login.html">Login</a></li>
     </ul>
   </nav>
-
   <main class="container" style="max-width: 800px;">
     <div id="detail-container" class="card">
       <p>Memuat detail pengumuman...</p>
     </div>
-
-    <!-- Bagian untuk menampilkan QR Code menuju tautan pengumuman ini -->
     <div class="qr-container" style="margin-top: 2rem; text-align: center; padding: 1rem; border: 1px dashed var(--border); border-radius: 8px;">
       <p style="font-size: 0.9rem; color: var(--text-light); margin-bottom: 0.5rem;">Pindai QR Code ini untuk membuka pengumuman di perangkat seluler:</p>
       <img id="qr-code-img" src="" alt="QR Code Pengumuman" style="width: 120px; height: 120px;">
     </div>
-
-    <!-- Wadah Komentar -->
     <div class="card" style="margin-top: 2rem;">
       <h3 style="color: var(--primary); margin-bottom: 1rem;">Tanya Jawab / Komentar</h3>
-
       <div id="comments-list" style="margin-bottom: 1.5rem; display: flex; flex-direction: column; gap: 1rem;">
         <p style="color: var(--text-light); font-size: 0.9rem;">Memuat komentar...</p>
       </div>
-
       <form id="comment-form" style="border-top: 1px solid var(--border); padding-top: 1rem;">
         <div style="margin-bottom: 0.75rem;">
           <input type="text" id="comment-name" placeholder="Nama Anda" required style="width: 100%; padding: 0.6rem; border: 1px solid var(--border); border-radius: 6px;">
@@ -54,18 +45,15 @@
 
   <script src="/js/main.js"></script>
   <script src="/js/announcement-detail.js"></script>
-
   <script>
-    // Skrip otomatis untuk menghasilkan QR Code berdasarkan URL halaman saat ini
     const currentUrl = window.location.href;
     const qrImg = document.getElementById('qr-code-img');
     if (qrImg) {
       qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(currentUrl)}`;
     }
   </script>
-
   <footer>
-    <p>&copy; 2026 SMAN 10 Samarinda - KTI: Sistem Informasi Pengumuman & Wayfinding SVG.</p>
+    <p>&copy; TIM KTI - 148: Jonathan Doxan P. ; Raphael Evander L.R. ; Zacky Ayyatullah</p>
   </footer>
 
   <button id="theme-toggle" class="floating-theme-btn" aria-label="Ganti Tema">🌙</button>

@@ -3,7 +3,6 @@ document.addEventListener('DOMContentLoaded', () => {
   loadAdminStats();
   loadAdminAnnouncements();
 
-  // Pencarian instan di tabel admin
   const searchInput = document.getElementById('admin-search');
   if (searchInput) {
     searchInput.addEventListener('input', (e) => {
@@ -36,19 +35,44 @@ async function checkAuth() {
   }
 }
 
+let adminChartInstance = null;
+
 async function loadAdminStats() {
   try {
     const res = await fetch('/api/announcements/admin/stats');
     const result = await res.json();
+    
     if (result.success && result.data) {
       document.getElementById('stat-total').textContent = result.data.total;
       document.getElementById('stat-aktif').textContent = result.data.aktif;
       document.getElementById('stat-selesai').textContent = result.data.selesai;
       document.getElementById('stat-draft').textContent = result.data.draft;
+      const ctx = document.getElementById('categoryChart');
+      if (ctx && result.data.chartCategories) {
+        if (adminChartInstance) adminChartInstance.destroy();
+        const labels = result.data.chartCategories.map(c => c.category.toUpperCase());
+        const dataCounts = result.data.chartCategories.map(c => c.count);
+        const bgColors = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#64748b'];
+        adminChartInstance = new Chart(ctx, {
+          type: 'doughnut',
+          data: {
+            labels: labels,
+            datasets: [{
+              data: dataCounts,
+              backgroundColor: bgColors,
+              borderWidth: 0
+            }]
+          },
+          options: {
+            responsive: true,
+            plugins: {
+              legend: { position: 'bottom', labels: { color: document.documentElement.classList.contains('dark') ? '#fff' : '#333' } }
+            }
+          }
+        });
+      }
     }
-  } catch (err) {
-    console.error('Gagal memuat statistik:', err);
-  }
+  } catch (err) { console.error('Gagal memuat statistik:', err); }
 }
 
 const categoryLabels = {
@@ -62,8 +86,6 @@ const categoryLabels = {
 
 async function loadAdminAnnouncements() {
   const tbody = document.getElementById('admin-tbody');
-
-  // 1. Tampilkan Skeleton
   if (tbody) {
     tbody.innerHTML = Array(5).fill(`
       <tr>
@@ -77,7 +99,6 @@ async function loadAdminAnnouncements() {
       </tr>
     `).join('');
   }
-
   const selectAll = document.getElementById('select-all-ann');
   const bulkBtn = document.getElementById('execute-bulk-btn');
   if (selectAll) selectAll.checked = false;
@@ -154,8 +175,6 @@ function setupBulkActions() {
     selectAll.checked = checkboxes.length > 0 && checkedCount === checkboxes.length;
     btn.disabled = checkedCount === 0;
   };
-
-  // Logic Select All
   selectAll.addEventListener('change', (e) => {
     checkboxes.forEach(cb => {
       const row = cb.closest('tr');
@@ -168,12 +187,10 @@ function setupBulkActions() {
     syncButtonState();
   });
 
-  // Logic per Checkbox
   checkboxes.forEach(cb => {
     cb.addEventListener('change', syncButtonState);
   });
 
-  // Logic Eksekusi
   btn.onclick = async () => {
     const action = actionSelect.value;
     if (!action) {

@@ -10,19 +10,17 @@
   <nav class="navbar">
     <a href="/" class="nav-brand">SMARIDASA</a>
     <ul class="nav-links">
-      <!-- Pindahkan class="active" ke menu yang sedang dibuka -->
       <li><a href="/">Beranda</a></li>
       <li><a href="/announcements.html">Pengumuman</a></li>
       <li><a href="/map.html">Denah Sekolah</a></li>
-      <li><a href="/info.html">Informasi Sekolah</a></li>
-      <!-- Menu Login/Dashboard (Otomatis diurus oleh main.js) -->
+      <li><a href="/info.html" class="active">Informasi Sekolah</a></li>
       <li><a href="/admin/login.html">Login</a></li>
     </ul>
   </nav>
 
   <main class="container">
     <h1 style="color: var(--primary); margin-bottom: 0.5rem;">Informasi Sekolah</h1>
-    <p style="color: var(--text-light); margin-bottom: 2rem;">Profil, kontak penting, dan kalender kegiatan SMARIDASA.</p>
+    <p style="color: var(--text-light); margin-bottom: 2rem;">Profil, kontak penting, dan agenda pengumuman resmi SMARIDASA.</p>
 
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.25rem;">
       <a href="/profile.html" class="card" style="text-decoration: none; color: inherit;">
@@ -33,9 +31,9 @@
         <h3 style="color: var(--primary); margin-bottom: 0.5rem;">Direktori Kontak</h3>
         <p style="color: var(--text-light); font-size: 0.95rem;">Nomor unit layanan resmi di lingkungan sekolah.</p>
       </a>
-      <a href="/calendar.html" class="card" style="text-decoration: none; color: inherit;">
-        <h3 style="color: var(--primary); margin-bottom: 0.5rem;">Kalender Kegiatan</h3>
-        <p style="color: var(--text-light); font-size: 0.95rem;">Agenda bulanan dari pengumuman resmi sekolah.</p>
+      <a href="/announcements.html" class="card" style="text-decoration: none; color: inherit;">
+        <h3 style="color: var(--primary); margin-bottom: 0.5rem;">Agenda &amp; Pengumuman</h3>
+        <p style="color: var(--text-light); font-size: 0.95rem;">Daftar dan kalender bulanan dari pengumuman resmi sekolah.</p>
       </a>
     </div>
   </main>

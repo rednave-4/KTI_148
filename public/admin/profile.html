@@ -11,13 +11,8 @@
   <nav class="navbar">
     <a href="/admin/dashboard.html" class="nav-brand">SMARIDASA Admin</a>
     <ul class="nav-links">
-      <!-- Pindahkan class="active" ke menu yang sedang dibuka -->
-      <li><a href="/admin/dashboard.html">Pengumuman</a></li>
-      <li><a href="/admin/contacts.html">Kontak Unit</a></li>
-      <li><a href="/admin/locations.html">Kelola Lokasi</a></li>
-      <li><a href="/admin/map-mapping.html">Pemetaan Peta</a></li>
-      <li><a href="/admin/profile.html">Profil Sekolah</a></li>
-      <li><a href="/" target="_blank">Lihat Situs</a></li>
+      <li><a href="/admin/dashboard.html" class="active">Dashboard</a></li>
+      <li><a href="/" >Lihat Situs</a></li>
     </ul>
     <button type="button" id="logout-btn" class="btn btn-secondary nav-logout">Logout</button>
   </nav>
@@ -48,8 +43,6 @@
   <script>
     document.addEventListener('DOMContentLoaded', async () => {
       const form = document.getElementById('profile-form');
-      
-      // Load Data
       try {
         const res = await fetch('/api/profile');
         const result = await res.json();
@@ -63,7 +56,6 @@
         console.error('Gagal memuat profil:', err);
       }
 
-      // Submit Data
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
         
@@ -90,7 +82,6 @@
   </script>
   <button id="theme-toggle" class="floating-theme-btn" aria-label="Ganti Tema">🌙</button>
     <script>
-    // Script Universal Dark Mode Admin
     document.addEventListener("DOMContentLoaded", () => {
       const toggleBtn = document.getElementById('theme-toggle');
       if (!toggleBtn) return;

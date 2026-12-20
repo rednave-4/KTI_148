@@ -4,7 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dashboard Admin OSIS - SMAN 10 Samarinda</title>
-  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/style.css"> 
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
     th, td { border: 1px solid var(--border); padding: 0.75rem; text-align: left; font-size: 0.9rem; }
@@ -59,26 +60,46 @@
   <nav class="navbar">
     <a href="/admin/dashboard.html" class="nav-brand">SMARIDASA Admin</a>
     <ul class="nav-links">
-      <!-- Pindahkan class="active" ke menu yang sedang dibuka -->
-      <li><a href="/admin/dashboard.html">Pengumuman</a></li>
-      <li><a href="/admin/contacts.html">Kontak Unit</a></li>
-      <li><a href="/admin/locations.html">Kelola Lokasi</a></li>
-      <li><a href="/admin/map-mapping.html">Pemetaan Peta</a></li>
-      <li><a href="/admin/profile.html">Profil Sekolah</a></li>
-      <li><a href="/" target="_blank">Lihat Situs</a></li>
+      <li><a href="/admin/dashboard.html" class="active">Dashboard</a></li>
+      <li><a href="/" >Lihat Situs</a></li>
     </ul>
     <button type="button" id="logout-btn" class="btn btn-secondary nav-logout">Logout</button>
   </nav>
 
   <main class="container">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 0.75rem;">
-      <h2>Manajemen Pengumuman Kegiatan</h2>
-      <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-        <a href="/api/announcements/admin/export" class="btn btn-secondary" style="background: #10b981; color: white; border: none;">📥 Export CSV</a>
-        <a href="/admin/announcement-form.html" class="btn">+ Tambah Pengumuman</a>
-      </div>
-    </div>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 2rem;">
+      
+      <a href="/admin/locations.html" class="card hover-card" style="text-decoration: none; color: inherit; text-align: center; padding: 1.5rem 1rem;">
+        <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">🏢</div>
+        <h3 style="color: var(--primary); margin-bottom: 0.25rem; font-size: 1.1rem;">Kelola Lokasi</h3>
+        <p style="color: var(--text-light); font-size: 0.8rem; margin: 0;">Tambah/Edit Gedung & Ruangan</p>
+      </a>
 
+      <a href="/admin/map-mapping.html" class="card hover-card" style="text-decoration: none; color: inherit; text-align: center; padding: 1.5rem 1rem;">
+        <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">🗺️</div>
+        <h3 style="color: var(--primary); margin-bottom: 0.25rem; font-size: 1.1rem;">Pemetaan Peta</h3>
+        <p style="color: var(--text-light); font-size: 0.8rem; margin: 0;">Hubungkan Gambar SVG ke Database</p>
+      </a>
+
+      <a href="/admin/map-routing.html" class="card hover-card" style="text-decoration: none; color: inherit; text-align: center; padding: 1.5rem 1rem;">
+        <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">🧭</div>
+        <h3 style="color: var(--primary); margin-bottom: 0.25rem; font-size: 1.1rem;">Rute Navigasi</h3>
+        <p style="color: var(--text-light); font-size: 0.8rem; margin: 0;">Atur Titik & Jalur Algoritma</p>
+      </a>
+
+      <a href="/admin/contacts.html" class="card hover-card" style="text-decoration: none; color: inherit; text-align: center; padding: 1.5rem 1rem;">
+        <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">📞</div>
+        <h3 style="color: var(--primary); margin-bottom: 0.25rem; font-size: 1.1rem;">Kontak Unit</h3>
+        <p style="color: var(--text-light); font-size: 0.8rem; margin: 0;">Kelola Telepon & Email Sekolah</p>
+      </a>
+
+      <a href="/admin/profile.html" class="card hover-card" style="text-decoration: none; color: inherit; text-align: center; padding: 1.5rem 1rem;">
+        <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">🏫</div>
+        <h3 style="color: var(--primary); margin-bottom: 0.25rem; font-size: 1.1rem;">Profil Sekolah</h3>
+        <p style="color: var(--text-light); font-size: 0.8rem; margin: 0;">Edit Sejarah, Visi, & Misi</p>
+      </a>
+
+    </div>
     <div class="stats-grid" id="stats-grid">
       <div class="stat-card">
         <div class="stat-value" id="stat-total">-</div>
@@ -97,6 +118,20 @@
         <div class="stat-label">Draft</div>
       </div>
     </div>
+    <div class="card" style="margin-bottom: 2rem; padding: 1.5rem;">
+      <h3 style="color: var(--primary); margin-bottom: 1rem; font-size: 1.1rem;">Distribusi Pengumuman Berdasarkan Kategori</h3>
+      <div style="max-width: 400px; margin: 0 auto;">
+        <canvas id="categoryChart"></canvas>
+      </div>
+    </div>
+
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 0.75rem;">
+      <h2>Manajemen Pengumuman Kegiatan</h2>
+      <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+        <a href="/api/announcements/admin/export" class="btn btn-secondary" style="background: #10b981; color: white; border: none;">📥 Export CSV</a>
+        <a href="/admin/announcement-form.html" class="btn">+ Tambah Pengumuman</a>
+      </div>
+    </div>
 
     <div class="card" style="padding: 1rem; margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
       <h3 style="margin: 0; color: var(--primary);">Daftar Pengumuman</h3>
@@ -106,7 +141,6 @@
       </div>
     </div>
 
-    <!-- Panel Bulk Action -->
     <div class="card" style="padding: 1rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
       <span style="font-weight: 600; font-size: 0.9rem; color: var(--text-light);">Aksi Massal:</span>
       <select id="bulk-action-select" style="padding: 0.5rem; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text);">
@@ -164,7 +198,6 @@
         toggleBtn.textContent = isDark ? '☀️' : '🌙';
       }
 
-      // Terapkan tema tersimpan
       const savedTheme = localStorage.getItem('theme') || 'light';
       if (savedTheme === 'dark') {
         document.documentElement.classList.add('dark');

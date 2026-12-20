@@ -40,8 +40,6 @@ function normalizeDescriptionLinks(html) {
 
 async function fetchAnnouncementDetail(id) {
   const container = document.getElementById('detail-container');
-
-  // 1. Tampilkan Skeleton
   container.innerHTML = `
     <div class="skeleton skeleton-text" style="width: 20%; height: 2rem; margin-bottom: 1rem;"></div>
     <div class="skeleton skeleton-title" style="height: 2.5rem; width: 80%; margin-bottom: 1.5rem;"></div>
@@ -51,39 +49,50 @@ async function fetchAnnouncementDetail(id) {
     <div class="skeleton skeleton-text" style="width: 98%;"></div>
     <div class="skeleton skeleton-text" style="width: 40%;"></div>
   `;
-
   try {
     const response = await fetch(`/api/announcements/${id}`);
     const result = await response.json();
 
     if (result.success) {
       const item = result.data;
+      document.title = `${item.title} - SMARIDASA`;
+      const tempDesc = document.createElement('div');
+      tempDesc.innerHTML = item.description || '';
+      const plainDesc = (tempDesc.textContent || tempDesc.innerText || '').trim();
+      const metaUpdates = {
+        'og:title': item.title,
+        'og:description': plainDesc.substring(0, 150) + (plainDesc.length > 150 ? '...' : ''),
+        'og:image': item.image_path ? window.location.origin + item.image_path : window.location.origin + '/assets/images/hero-1.jpg',
+        'og:url': window.location.href
+      };
+      Object.keys(metaUpdates).forEach(property => {
+        let el = document.querySelector(`meta[property="${property}"]`);
+        if (!el) {
+          el = document.createElement('meta');
+          el.setAttribute('property', property);
+          document.head.appendChild(el);
+        }
+        el.setAttribute('content', metaUpdates[property]);
+      });
       const dateStr = new Date(item.event_date).toLocaleDateString('id-ID', {
         weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
       });
-
       const cat = (item.category || 'umum').toLowerCase();
       const catLabel = categoryLabels[cat] || cat;
       const shareUrl = window.location.href;
       const shareText = encodeURIComponent(`${item.title} - SMARIDASA`);
-
-      // Buat link format tanggal untuk Google Calendar (Format: YYYYMMDDTHHmmss)
       const dateOnly = String(item.event_date).split('T')[0];
       const startDateTime = new Date(`${dateOnly}T${item.start_time}`);
       const endDateTime = item.end_time
         ? new Date(`${dateOnly}T${item.end_time}`)
-        : new Date(startDateTime.getTime() + 60 * 60 * 1000); // Default 1 jam
-
+        : new Date(startDateTime.getTime() + 60 * 60 * 1000); 
       const formatGCal = (dateObj) => {
         return dateObj.toISOString().replace(/-|:|\.\d\d\d/g, '');
       };
-
       const gcalDates = `${formatGCal(startDateTime)}/${formatGCal(endDateTime)}`;
       const gcalLocation = encodeURIComponent(item.location_name || 'SMA Negeri 10 Samarinda');
       const gcalTitle = encodeURIComponent(item.title);
-
       const gcalLink = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${gcalTitle}&dates=${gcalDates}&details=Buka+tautan+ini+untuk+info+lengkap:+${encodeURIComponent(shareUrl)}&location=${gcalLocation}`;
-
       const rawDesc = item.description || '';
       const sanitizedDesc = typeof DOMPurify !== 'undefined'
         ? DOMPurify.sanitize(rawDesc, { ADD_ATTR: ['target', 'rel'] })
@@ -91,10 +100,8 @@ async function fetchAnnouncementDetail(id) {
       const cleanDesc = typeof DOMPurify !== 'undefined'
         ? normalizeDescriptionLinks(sanitizedDesc)
         : sanitizedDesc;
-
       container.innerHTML = `
         ${item.image_path ? `<img src="${item.image_path}" alt="Poster Kegiatan" style="width: 100%; max-height: 400px; object-fit: contain; background: #000; border-radius: 4px; margin-bottom: 1.5rem;">` : ''}
-
         <div style="margin-bottom: 0.75rem;">
           <span class="category-badge cat-${cat}" style="display:inline-block;padding:0.2rem 0.55rem;border-radius:20px;font-size:0.75rem;font-weight:600;text-transform:uppercase;">
             ${catLabel}
@@ -166,7 +173,6 @@ async function fetchAnnouncementDetail(id) {
         });
       }
 
-      // --- LOGIKA KOMENTAR ---
       const commentsList = document.getElementById('comments-list');
       const commentForm = document.getElementById('comment-form');
 
@@ -228,7 +234,6 @@ async function fetchAnnouncementDetail(id) {
           btn.textContent = 'Kirim Komentar';
         });
       }
-      // --- SELESAI LOGIKA KOMENTAR ---
     } else {
       container.innerHTML = '<p>Pengumuman tidak ditemukan atau sudah dihapus.</p>';
     }

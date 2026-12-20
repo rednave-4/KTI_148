@@ -10,55 +10,28 @@
   <nav class="navbar">
     <a href="/" class="nav-brand">SMARIDASA</a>
     <ul class="nav-links">
-      <!-- Pindahkan class="active" ke menu yang sedang dibuka -->
       <li><a href="/">Beranda</a></li>
       <li><a href="/announcements.html">Pengumuman</a></li>
       <li><a href="/map.html">Denah Sekolah</a></li>
-      <li><a href="/info.html">Informasi Sekolah</a></li>
-      <!-- Menu Login/Dashboard (Otomatis diurus oleh main.js) -->
+      <li><a href="/info.html" class="active">Informasi Sekolah</a></li>
       <li><a href="/admin/login.html">Login</a></li>
     </ul>
   </nav>
-
   <main class="container">
     <p style="margin-bottom: 1rem;"><a href="/info.html">&larr; Kembali ke Informasi Sekolah</a></p>
     <h1 style="color: var(--primary); margin-bottom: 0.5rem;">Direktori Kontak Unit Sekolah</h1>
     <p style="color: var(--text-light); margin-bottom: 1.5rem;">Nomor layanan resmi di lingkungan SMA Negeri 10 Samarinda.</p>
-
     <div id="contacts-list">
       <p style="color: var(--text-light);">Memuat data kontak...</p>
     </div>
   </main>
-
   <footer>
     <p>&copy; TIM KTI - 148: Jonathan Doxan P. ; Raphael Evander L.R. ; Zacky Ayyatullah</p>
   </footer>
 
   <script src="/js/main.js"></script>
   <script src="/js/contacts.js"></script>
-  <button id="theme-toggle" class="floating-theme-btn" aria-label="Ganti Tema">🌙</button>
-  <script>
-    // Script Universal Dark Mode Admin
-    document.addEventListener("DOMContentLoaded", () => {
-      const toggleBtn = document.getElementById('theme-toggle');
-      if (!toggleBtn) return;
-      
-      const updateThemeIcon = () => {
-        const isDark = document.documentElement.classList.contains('dark');
-        toggleBtn.textContent = isDark ? '☀️' : '🌙';
-      };
 
-      const savedTheme = localStorage.getItem('theme') || 'light';
-      if (savedTheme === 'dark') document.documentElement.classList.add('dark');
-      updateThemeIcon();
-
-      toggleBtn.addEventListener('click', () => {
-        document.documentElement.classList.toggle('dark');
-        const activeTheme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
-        localStorage.setItem('theme', activeTheme);
-        updateThemeIcon();
-      });
-    });
-  </script>
+  <button id="theme-toggle" class="floating-theme-btn" aria-label="Ganti Tema" style="position: fixed; bottom: 20px; right: 20px; z-index: 9999; pointer-events: auto;">🌙</button>
 </body>
 </html>

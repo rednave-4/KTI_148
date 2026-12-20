@@ -222,9 +222,6 @@
 
   <script>
     document.addEventListener("DOMContentLoaded", async () => {
-      // ======================
-      // Cek Session Aktif
-      // ======================
       try {
         const meRes = await fetch('/api/admin/auth/me');
         if (meRes.ok) {
@@ -235,12 +232,8 @@
           }
         }
       } catch (e) {
-        // Abaikan jika gagal mengecek session, lanjut ke form login
       }
 
-      // ======================
-      // Theme Toggle (1 ikon)
-      // ======================
       const toggleBtn = document.getElementById('theme-toggle');
 
       function updateThemeIcon() {
@@ -248,8 +241,6 @@
         const isDark = document.documentElement.classList.contains('dark');
         toggleBtn.textContent = isDark ? '☀️' : '🌙';
       }
-
-      // Terapkan tema yang tersimpan
       const savedTheme = localStorage.getItem('theme') || 'light';
       if (savedTheme === 'dark') {
         document.documentElement.classList.add('dark');
@@ -264,10 +255,6 @@
           updateThemeIcon();
         });
       }
-
-      // ======================
-      // Show / Hide Password
-      // ======================
       const togglePasswordBtn = document.getElementById('toggle-password');
       const passwordInput = document.getElementById('password');
       const eyeIcon = document.getElementById('eye-icon');
@@ -286,9 +273,6 @@
         });
       }
 
-      // ======================
-      // Login Logic
-      // ======================
       const form = document.getElementById('login-form');
       const errorBox = document.getElementById('error-message');
       const loginBtn = document.getElementById('login-btn');
@@ -337,7 +321,6 @@
   </script>
   <button id="theme-toggle" class="floating-theme-btn" aria-label="Ganti Tema">🌙</button>
   <script>
-    // Script Universal Dark Mode Admin
     document.addEventListener("DOMContentLoaded", () => {
       const toggleBtn = document.getElementById('theme-toggle');
       if (!toggleBtn) return;

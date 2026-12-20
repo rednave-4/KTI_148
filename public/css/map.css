@@ -1,4 +1,3 @@
-/* Layout Peta & Panel */
 .map-page-layout {
   display: grid;
   grid-template-columns: 1fr 340px;
@@ -12,7 +11,6 @@
   }
 }
 
-/* Controls Bar (Search & Selectors) */
 .map-controls {
   background: var(--card, var(--white));
   padding: 1rem;
@@ -77,7 +75,6 @@
   color: var(--text-light);
 }
 
-/* Tombol Zoom & Fullscreen */
 .map-zoom-controls {
   display: flex;
   gap: 0.4rem;
@@ -101,7 +98,6 @@
   border-color: var(--accent, #ff3333);
 }
 
-/* Viewport Zoom & Pan */
 .map-viewport {
   position: relative;
   overflow: hidden;
@@ -159,16 +155,14 @@
   cursor: pointer;
 }
 
-/* Jangan ubah fill/stroke gedung */
 .map-location.active {
-  /* kosong / hanya penanda class */
+  
 }
 
 .map-location-highlight {
   pointer-events: none;
 }
 
-/* Panel Informasi Lokasi */
 .location-info-panel {
   position: sticky;
   top: 90px;
@@ -195,9 +189,6 @@ html.dark .info-badge {
   color: var(--link);
 }
 
-/* ==================== FITUR BARU PETA ==================== */
-
-/* 1. Tooltip Hover */
 #map-tooltip {
   position: fixed;
   background: rgba(15, 23, 42, 0.95);
@@ -213,7 +204,6 @@ html.dark .info-badge {
   border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-/* 2. Efek Animasi Sorotan (Pulse Effect) */
 @keyframes pulse-highlight {
   0% { opacity: 1; stroke-width: 5; filter: drop-shadow(0 0 5px rgba(245, 158, 11, 0.6)); }
   50% { opacity: 0.6; stroke-width: 8; filter: drop-shadow(0 0 15px rgba(245, 158, 11, 1)); }
@@ -223,10 +213,9 @@ html.dark .info-badge {
 .map-location-highlight {
   animation: pulse-highlight 2s infinite;
   stroke: #f59e0b !important;
-  stroke-dasharray: 10 5; /* Membuat garis putus-putus */
+  stroke-dasharray: 10 5; 
 }
 
-/* 3. Legenda Peta */
 .map-legend {
   position: absolute;
   bottom: 15px;
@@ -246,7 +235,6 @@ html.dark .map-legend { background: rgba(46, 46, 46, 0.95); }
 .legend-item { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--text); }
 .legend-color { width: 12px; height: 12px; border-radius: 3px; }
 
-/* 4. Tombol Kembali ke Tengah */
 .btn-back-center {
   position: absolute;
   bottom: 15px;
@@ -268,7 +256,6 @@ html.dark .map-legend { background: rgba(46, 46, 46, 0.95); }
 }
 .btn-back-center:hover { background: var(--primary); color: #fff; transform: translateY(-2px); }
 
-/* ==================== FULLSCREEN MODE ==================== */
 .map-viewport.is-fullscreen {
   position: fixed;
   top: 0;
@@ -300,8 +287,43 @@ html.dark .map-legend { background: rgba(46, 46, 46, 0.95); }
   left: 30px;
 }
 
-/* Dark Mode Otomatis untuk Peta SVG */
 html.dark #svg-container svg {
   filter: brightness(0.7) contrast(1.2);
   transition: filter 0.3s ease;
 }
+
+.route-line {
+  fill: none;
+  stroke: #2563eb; 
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 15, 15;
+  animation: dash-animation 1s linear infinite;
+  filter: drop-shadow(0 4px 6px rgba(37, 99, 235, 0.4));
+  pointer-events: none;
+}
+
+@keyframes dash-animation {
+  to { stroke-dashoffset: -30; }
+}
+
+.route-marker-start {
+  fill: #10b981;
+  stroke: #ffffff;
+  stroke-width: 4;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+  pointer-events: none;
+}
+
+.route-marker-end {
+  fill: #ef4444;
+  stroke: #ffffff;
+  stroke-width: 4;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+  pointer-events: none;
+}
+
+html.dark #route-info { background: #1e3a8a; border-color: #1e40af; }
+html.dark #route-info h4 { color: #bfdbfe; }
+html.dark #route-info p { color: #dbeafe; }

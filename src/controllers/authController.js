@@ -29,7 +29,6 @@ exports.login = async (req, res, next) => {
       return res.status(401).json({ success: false, message: 'Username atau password salah.' });
     }
 
-    // Simpan data admin di session
     req.session.admin = {
       id: admin.admin_id,
       username: admin.username,

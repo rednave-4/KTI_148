@@ -127,12 +127,10 @@
   <nav class="navbar">
     <a href="/" class="nav-brand">SMARIDASA</a>
     <ul class="nav-links">
-      <!-- Pindahkan class="active" ke menu yang sedang dibuka -->
       <li><a href="/">Beranda</a></li>
-      <li><a href="/announcements.html">Pengumuman</a></li>
+      <li><a href="/announcements.html" class="active">Pengumuman</a></li>
       <li><a href="/map.html">Denah Sekolah</a></li>
       <li><a href="/info.html">Informasi Sekolah</a></li>
-      <!-- Menu Login/Dashboard (Otomatis diurus oleh main.js) -->
       <li><a href="/admin/login.html">Login</a></li>
     </ul>
   </nav>
@@ -140,12 +138,10 @@
   <main class="container">
     <h1 style="margin-bottom: 0.5rem; color: var(--primary);">Semua Pengumuman Kegiatan Sekolah</h1>
     <p style="color: var(--text-light); margin-bottom: 1.5rem;">Menampilkan seluruh kegiatan dan informasi resmi SMARIDASA.</p>
-
     <div style="display: flex; gap: 0.5rem; margin-bottom: 1rem; justify-content: flex-end;">
       <button type="button" id="btn-view-list" class="btn" style="background: var(--primary); color: white; padding: 0.5rem 1rem;">📋 Daftar</button>
       <button type="button" id="btn-view-calendar" class="btn btn-secondary" style="padding: 0.5rem 1rem;">📅 Kalender</button>
     </div>
-
     <div class="filters-bar">
       <div class="search-filter-group">
         <div class="search-box">
@@ -161,22 +157,19 @@
           <option value="lainnya">Lainnya</option>
         </select>
       </div>
-
       <div style="display: flex; align-items: center; gap: 0.5rem;">
         <label for="sort-select" style="font-size: 0.9rem; font-weight: 600;">Urutkan:</label>
         <select id="sort-select" class="sort-select">
           <option value="newest">Terbaru (Default)</option>
           <option value="oldest">Terlama</option>
           <option value="event_soon">Waktu Kegiatan Terdekat</option>
+          <option value="location_az">Lokasi (A-Z)</option>
         </select>
       </div>
     </div>
-
     <div id="announcements-list">
       <p>Memuat daftar pengumuman...</p>
     </div>
-
-    <!-- Wadah Kalender (Tersembunyi by default) -->
     <div id="calendar-container" style="display: none; margin-bottom: 2rem;">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
         <button type="button" id="prev-month-cal" class="btn btn-secondary" style="padding: 0.4rem 0.8rem;">‹</button>
@@ -188,12 +181,8 @@
       </div>
       <div id="calendar-grid-body" style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.5rem;"></div>
     </div>
-
-    <!-- TAMBAHKAN KODE INI UNTUK PAGINATION -->
     <div id="pagination-controls" style="display: flex; justify-content: center; gap: 0.5rem; margin-top: 2rem;"></div>
   </main>
-
-  <!-- Modal ringkas pengumuman -->
   <div id="ann-modal" class="ann-modal" hidden>
     <div class="ann-modal-backdrop" data-close-modal></div>
     <div class="ann-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="ann-modal-title">

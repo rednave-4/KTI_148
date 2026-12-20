@@ -4,7 +4,6 @@ document.addEventListener("DOMContentLoaded", () => {
   const searchInput = document.getElementById("search-input");
   const categoryFilter = document.getElementById("category-filter");
   const paginationControls = document.getElementById("pagination-controls");
-
   const calendarContainer = document.getElementById("calendar-container");
   const calendarGrid = document.getElementById("calendar-grid-body");
   const monthLabel = document.getElementById("current-month-label");
@@ -12,7 +11,6 @@ document.addEventListener("DOMContentLoaded", () => {
   const btnViewCalendar = document.getElementById("btn-view-calendar");
   const prevMonthBtn = document.getElementById("prev-month-cal");
   const nextMonthBtn = document.getElementById("next-month-cal");
-
   const modal = document.getElementById("ann-modal");
   const modalTitle = document.getElementById("ann-modal-title");
   const modalBadge = document.getElementById("ann-modal-badge");
@@ -20,15 +18,12 @@ document.addEventListener("DOMContentLoaded", () => {
   const modalDesc = document.getElementById("ann-modal-desc");
   const modalDenah = document.getElementById("ann-modal-denah");
   const modalDetail = document.getElementById("ann-modal-detail");
-
   let allAnnouncements = [];
   let annCache = [];
   let debounceTimer = null;
-
-  // State Pagination & View
   let currentPage = 1;
   let totalPages = 1;
-  let currentView = "list"; // "list" atau "calendar"
+  let currentView = "list";
   let currentCalDate = new Date();
 
   const categoryLabels = {
@@ -109,9 +104,11 @@ document.addEventListener("DOMContentLoaded", () => {
       const params = new URLSearchParams();
       const search = searchInput?.value?.trim() || "";
       const category = categoryFilter?.value || "all";
+      const sort = sortSelect?.value || "newest";
 
       if (search) params.append("search", search);
       if (category && category !== "all") params.append("category", category);
+      params.append("sort", sort);
 
       params.append("page", page);
       params.append("limit", activeLimit);
@@ -126,7 +123,7 @@ document.addEventListener("DOMContentLoaded", () => {
         totalPages = result.totalPages || 1;
 
         if (currentView === "list") {
-          applySortAndRender();
+          renderAnnouncements(allAnnouncements);
           renderPagination();
         } else {
           renderCalendar();
@@ -226,23 +223,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     calendarGrid.innerHTML = html;
-  }
-
-  function applySortAndRender() {
-    let sortedData = [...allAnnouncements];
-    const sortValue = sortSelect?.value || "newest";
-
-    if (sortValue === "newest") {
-      sortedData.sort((a, b) => new Date(b.published_at || b.created_at || 0) - new Date(a.published_at || a.created_at || 0));
-    } else if (sortValue === "oldest") {
-      sortedData.sort((a, b) => new Date(a.published_at || a.created_at || 0) - new Date(b.published_at || b.created_at || 0));
-    } else if (sortValue === "event_soon") {
-      sortedData.sort((a, b) => new Date(a.event_date) - new Date(b.event_date));
-    }
-
-    sortedData.sort((a, b) => (b.is_pinned == 1 ? 1 : 0) - (a.is_pinned == 1 ? 1 : 0));
-
-    renderAnnouncements(sortedData);
   }
 
   function renderAnnouncements(data) {
@@ -369,7 +349,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (sortSelect) {
     sortSelect.addEventListener("change", () => {
-      if (currentView === "list") applySortAndRender();
+      const limit = currentView === "calendar" ? 999 : 6;
+      fetchAnnouncements(1, limit);
     });
   }
 

@@ -58,7 +58,6 @@ function setupMapZoom() {
   if (zoomOutBtn) zoomOutBtn.addEventListener('click', () => zoomBy(-0.25));
   if (zoomResetBtn) zoomResetBtn.addEventListener('click', resetMapTransform);
 
-  // --- LOGIKA FULLSCREEN ---
   if (fullscreenBtn && viewport) {
     const syncFullscreenButton = () => {
       const isFs = viewport.classList.contains('is-fullscreen');
@@ -83,8 +82,6 @@ function setupMapZoom() {
   }
 
   if (!viewport || !container) return;
-
-  // --- LOGIKA ZOOM (Hanya aktif jika tahan CTRL) ---
   viewport.addEventListener('wheel', (e) => {
     if (!e.ctrlKey) return;
 
@@ -95,14 +92,11 @@ function setupMapZoom() {
     zoomBy(e.deltaY < 0 ? 0.15 : -0.15, cx, cy);
   }, { passive: false });
 
-  // --- LOGIKA GESER (PAN) YANG LEBIH PINTAR ---
   let isDragging = false;
   let hasDragged = false;
   let initialPinchDistance = 0;
-
   viewport.addEventListener('mousedown', (e) => {
     if (e.button !== 0) return;
-
     isDragging = true;
     hasDragged = false;
     startX = e.clientX - mapX;
@@ -113,10 +107,8 @@ function setupMapZoom() {
 
   window.addEventListener('mousemove', (e) => {
     if (!isDragging) return;
-
     const dx = e.clientX - (startX + mapX);
     const dy = e.clientY - (startY + mapY);
-
     if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
       hasDragged = true;
     }
@@ -142,7 +134,6 @@ function setupMapZoom() {
     }
   }, true);
 
-  // --- LOGIKA MOBILE (TOUCH) ---
   container.addEventListener('touchstart', (e) => {
     if (e.touches.length === 1) {
       isDragging = true;
@@ -214,6 +205,8 @@ async function initMapSystem() {
 
   const initialSvgPath = mapSelect.options[mapSelect.selectedIndex].getAttribute('data-svg');
   await loadSvgMap(initialSvgPath);
+
+  setupRouteNavigation();
 
   mapSelect.addEventListener('change', async (e) => {
     const svgPath = e.target.options[e.target.selectedIndex].getAttribute('data-svg');
@@ -583,4 +576,112 @@ function escapeHtml(text) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#039;');
+}
+
+async function setupRouteNavigation() {
+  const startSelect = document.getElementById('route-start');
+  const endSelect = document.getElementById('route-end');
+  const btnFind = document.getElementById('btn-find-route');
+  const btnClear = document.getElementById('btn-clear-route');
+  const routeInfo = document.getElementById('route-info');
+  const distanceEl = document.getElementById('route-distance');
+  const timeEl = document.getElementById('route-time');
+
+  if (!startSelect || !endSelect) return;
+
+  try {
+    const res = await fetch('/api/locations');
+    const result = await res.json();
+    if (result.success) {
+      result.data.forEach((loc) => {
+        if (loc.location_type !== 'SCHOOL') {
+          const opt1 = new Option(loc.name, loc.location_id);
+          const opt2 = new Option(loc.name, loc.location_id);
+          startSelect.add(opt1);
+          endSelect.add(opt2);
+        }
+      });
+    }
+  } catch (err) {
+    console.error('Gagal load lokasi rute:', err);
+  }
+
+  window.clearRoute = function () {
+    const svg = document.querySelector('#svg-container svg');
+    if (svg) {
+      svg.querySelectorAll('.route-line, .route-marker-start, .route-marker-end').forEach((el) => el.remove());
+    }
+    if (routeInfo) routeInfo.style.display = 'none';
+    if (btnClear) btnClear.style.display = 'none';
+    if (btnFind) btnFind.style.display = 'inline-block';
+    startSelect.value = '';
+    endSelect.value = '';
+  };
+
+  if (btnClear) btnClear.onclick = window.clearRoute;
+
+  if (btnFind) {
+    btnFind.onclick = async () => {
+      const startId = startSelect.value;
+      const endId = endSelect.value;
+
+      if (!startId || !endId) return alert('Pilih lokasi awal dan tujuan terlebih dahulu!');
+      if (startId === endId) return alert('Lokasi awal dan tujuan tidak boleh sama.');
+
+      btnFind.textContent = 'Menghitung...';
+      btnFind.disabled = true;
+
+      try {
+        const res = await fetch(`/api/navigation/route?start_loc_id=${encodeURIComponent(startId)}&end_loc_id=${encodeURIComponent(endId)}`);
+        const result = await res.json();
+        if (!result.success) {
+          alert(result.message || 'Rute tidak ditemukan.');
+          return;
+        }
+        drawRouteOnMap(result.data.path);
+        if (distanceEl) distanceEl.textContent = `${result.data.totalDistanceMeters} meter`;
+        if (timeEl) timeEl.textContent = `${result.data.estimateMinutes} menit`;
+        if (routeInfo) routeInfo.style.display = 'block';
+
+        btnFind.style.display = 'none';
+        if (btnClear) btnClear.style.display = 'inline-block';
+      } catch (err) {
+        console.error(err);
+        alert('Terjadi kesalahan sistem.');
+      } finally {
+        btnFind.textContent = 'Cari Rute';
+        btnFind.disabled = false;
+      }
+    };
+  }
+}
+
+function drawRouteOnMap(path) {
+  const svg = document.querySelector('#svg-container svg');
+  if (!svg || !path || path.length < 2) return;
+
+  svg.querySelectorAll('.route-line, .route-marker-start, .route-marker-end').forEach((el) => el.remove());
+
+  const svgNs = 'http://www.w3.org/2000/svg';
+  const polyline = document.createElementNS(svgNs, 'polyline');
+  polyline.setAttribute('class', 'route-line');
+  const pointsStr = path.map((p) => `${p.x},${p.y}`).join(' ');
+  polyline.setAttribute('points', pointsStr);
+  svg.appendChild(polyline);
+  const startNode = path[0];
+  const startCircle = document.createElementNS(svgNs, 'circle');
+  startCircle.setAttribute('cx', startNode.x);
+  startCircle.setAttribute('cy', startNode.y);
+  startCircle.setAttribute('r', '10');
+  startCircle.setAttribute('class', 'route-marker-start');
+  svg.appendChild(startCircle);
+  const endNode = path[path.length - 1];
+  const endCircle = document.createElementNS(svgNs, 'circle');
+  endCircle.setAttribute('cx', endNode.x);
+  endCircle.setAttribute('cy', endNode.y);
+  endCircle.setAttribute('r', '10');
+  endCircle.setAttribute('class', 'route-marker-end');
+  svg.appendChild(endCircle);
+
+  resetMapTransform();
 }

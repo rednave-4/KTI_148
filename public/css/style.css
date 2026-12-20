@@ -1,9 +1,7 @@
 :root {
-  /* Light (tetap dipakai untuk mode terang) */
   --primary: #0B3D91;
   --primary-dark: #082E6E;
   --primary-light: #1A56B0;
-
   --accent: #ff3333;
   --accent-hover: #e02b2b;
 
@@ -20,7 +18,6 @@
   --transition: 0.25s ease;
 }
 
-/* Dark mode — palette yang kamu minta */
 html.dark {
   --primary: #4d9fef;
   --primary-dark: #3a7fc0;
@@ -45,25 +42,21 @@ html.dark {
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
 }
 
-/* 1. Update pada tag body */
 body {
   background-color: var(--bg);
   color: var(--text);
   line-height: 1.6;
   transition: background-color 0.25s ease, color 0.25s ease;
   
-  /* Sticky Footer Setup */
   display: flex;
   flex-direction: column;
   min-height: 100vh; 
 }
 
-/* 2. Paksa main mengambil sisa ruang */
 main {
   flex: 1 0 auto;
 }
 
-/* 3. PERBAIKAN: Timpa margin 'auto' pada container agar tidak menengahkan secara vertikal */
 main.container {
   margin-top: 2rem;
   margin-bottom: 2rem;
@@ -76,7 +69,6 @@ a {
   color: var(--link);
 }
 
-/* Navbar */
 .navbar {
   background: var(--white);
   border-bottom: 1px solid var(--border);
@@ -149,14 +141,12 @@ a {
   }
 }
 
-/* Container */
 .container {
   max-width: 1200px;
   margin: 2rem auto;
   padding: 0 1rem;
 }
 
-/* Buttons */
 .btn,
 .btn-primary {
   display: inline-block;
@@ -187,7 +177,6 @@ a {
   background: #CBD5E1;
 }
 
-/* Cards */
 .card {
   background: var(--card);
   border: 1px solid var(--border);
@@ -196,7 +185,6 @@ a {
   box-shadow: var(--shadow);
 }
 
-/* Hero */
 .hero {
   background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
   color: white;
@@ -218,7 +206,6 @@ a {
   margin-bottom: 2rem;
 }
 
-/* Footer */
 footer {
   text-align: center;
   padding: 2rem;
@@ -247,10 +234,6 @@ footer {
 .floating-theme-btn:hover {
   transform: scale(1.1);
 }
-
-/* =========================================
-   DARK MODE
-   ========================================= */
 
 html.dark body {
   background-color: var(--bg);
@@ -373,7 +356,6 @@ html.dark .error-message {
   color: #fca5a5 !important;
 }
 
-/* ===== Admin Table ===== */
 .table-wrapper {
   overflow-x: auto;
 }
@@ -397,7 +379,6 @@ html.dark .error-message {
   font-weight: 600;
 }
 
-/* ===== Responsive: jadi Card di HP ===== */
 @media (max-width: 768px) {
   .admin-table thead {
     display: none;
@@ -478,7 +459,6 @@ html.dark .error-message {
   opacity: 0.85;
 }
 
-/* ===== Hero Slider ===== */
 .hero-slider {
   position: relative;
   height: 420px;
@@ -606,7 +586,6 @@ html.dark .error-message {
   .hero-content h1 { font-size: 1.7rem; }
 }
 
-/* ===== Modal Pengumuman ===== */
 .ann-modal {
   position: fixed;
   inset: 0;
@@ -723,7 +702,6 @@ body.modal-open {
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
 }
 
-/* Styling untuk hasil Rich Text Editor (Quill) di halaman publik */
 .rich-text-content p { margin-bottom: 1rem; }
 .rich-text-content ul { margin-left: 1.5rem; margin-bottom: 1rem; list-style-type: disc; }
 .rich-text-content ol { margin-left: 1.5rem; margin-bottom: 1rem; list-style-type: decimal; }
@@ -744,18 +722,15 @@ body.modal-open {
   word-break: break-word;
 }
 
-/* Memperbaiki jarak baris yang terlalu renggang dari Quill Editor */
 .rich-text-content p {
   margin-top: 0 !important;
-  margin-bottom: 0.5rem !important; /* Jarak antar paragraf */
+  margin-bottom: 0.5rem !important;
 }
 
-/* Menghilangkan jarak berlebih di paragraf paling akhir */
 .rich-text-content p:last-child {
   margin-bottom: 0 !important;
 }
 
-/* Memastikan list (bullet/numbering) jaraknya juga rapi */
 .rich-text-content ul, 
 .rich-text-content ol {
   margin-top: 0.25rem !important;
@@ -763,7 +738,6 @@ body.modal-open {
   padding-left: 1.5rem;
 }
 
-/* ==================== LOADING SKELETON ==================== */
 .skeleton {
   background: linear-gradient(90deg, var(--border) 25%, var(--card) 50%, var(--border) 75%);
   background-size: 200% 100%;
@@ -777,3 +751,41 @@ body.modal-open {
 .skeleton-text { height: 1rem; margin-bottom: 0.5rem; width: 100%; }
 .skeleton-title { height: 1.5rem; margin-bottom: 1rem; width: 70%; }
 .skeleton-box { height: 100px; margin-bottom: 1rem; border-radius: 8px; }
+
+.global-search-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 9999;
+  display: none; align-items: flex-start; justify-content: center; padding-top: 10vh;
+}
+.global-search-overlay.active { display: flex; }
+.global-search-box {
+  background: var(--card); width: 100%; max-width: 600px; border-radius: 12px;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.3); overflow: hidden;
+}
+.global-search-input {
+  width: 100%; padding: 1.2rem; font-size: 1.2rem; border: none; outline: none;
+  background: transparent; color: var(--text); border-bottom: 1px solid var(--border);
+}
+.global-search-results { max-height: 400px; overflow-y: auto; }
+.search-item {
+  display: flex; justify-content: space-between; padding: 1rem; border-bottom: 1px solid var(--border);
+  text-decoration: none; color: var(--text); transition: background 0.2s;
+}
+.search-item:hover { background: var(--bg); }
+.search-badge { font-size: 0.7rem; padding: 0.2rem 0.5rem; border-radius: 4px; color: white; }
+.badge-pengumuman { background: #3b82f6; }
+.badge-lokasi { background: #10b981; }
+.badge-kontak { background: #f59e0b; }
+
+.hover-card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.hover-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+  border-color: var(--primary);
+}
+
+html.dark .hover-card:hover {
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+}

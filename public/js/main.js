@@ -1,20 +1,105 @@
-// Cek preferensi tema sedini mungkin agar tidak berkedip saat pindah halaman
 const currentTheme = localStorage.getItem('theme') || 'light';
 if (currentTheme === 'dark') {
   document.documentElement.classList.add('dark');
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  const navLinks = document.querySelector('.nav-links');
+  if (navLinks) {
+    const searchLi = document.createElement('li');
+    searchLi.innerHTML = `<a href="#" id="open-search" style="font-size:1.1rem;" aria-label="Pencarian Global">🔍</a>`;
+    navLinks.insertBefore(searchLi, navLinks.firstChild);
+    const overlay = document.createElement('div');
+    overlay.className = 'global-search-overlay';
+    overlay.innerHTML = `
+      <div class="global-search-box">
+        <input type="text" class="global-search-input" id="global-search-input" placeholder="Cari pengumuman, gedung, atau kontak...">
+        <div class="global-search-results" id="global-search-results"></div>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+    const input = document.getElementById('global-search-input');
+    const resultsDiv = document.getElementById('global-search-results');
+    const openSearchBtn = document.getElementById('open-search');
+    let searchTimeout = null;
+
+    const closeSearch = () => {
+      overlay.classList.remove('active');
+      if (input) input.value = '';
+      if (resultsDiv) resultsDiv.innerHTML = '';
+    };
+
+    openSearchBtn?.addEventListener('click', (e) => {
+      e.preventDefault();
+      overlay.classList.add('active');
+      input?.focus();
+    });
+
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) closeSearch();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && overlay.classList.contains('active')) {
+        closeSearch();
+      }
+    });
+
+    input?.addEventListener('input', (e) => {
+      clearTimeout(searchTimeout);
+      const q = e.target.value.trim();
+      if (q.length < 2) {
+        resultsDiv.innerHTML = '';
+        return;
+      }
+
+      searchTimeout = setTimeout(async () => {
+        resultsDiv.innerHTML = '<div style="padding:1rem; text-align:center; color:var(--text-light);">Mencari...</div>';
+        try {
+          const res = await fetch(`/api/announcements/search/global?q=${encodeURIComponent(q)}`);
+          const result = await res.json();
+
+          if (result.data && result.data.length > 0) {
+            resultsDiv.innerHTML = result.data.map(item => {
+              let url = '#';
+              let badgeClass = '';
+              let badgeText = '';
+
+              if (item.type === 'pengumuman') {
+                url = `/announcement-detail.html?id=${encodeURIComponent(item.id)}`;
+                badgeClass = 'badge-pengumuman';
+                badgeText = 'Pengumuman';
+              } else if (item.type === 'lokasi') {
+                url = `/map.html?location_id=${encodeURIComponent(item.id)}`;
+                badgeClass = 'badge-lokasi';
+                badgeText = 'Lokasi';
+              } else if (item.type === 'kontak') {
+                url = `/contacts.html`;
+                badgeClass = 'badge-kontak';
+                badgeText = 'Kontak';
+              }
+
+              return `
+                <a href="${url}" class="search-item">
+                  <span>${escapeHtml(item.name)}</span>
+                  <span class="search-badge ${badgeClass}">${badgeText}</span>
+                </a>
+              `;
+            }).join('');
+          } else {
+            resultsDiv.innerHTML = '<div style="padding:1rem; text-align:center; color:var(--text-light);">Tidak ada hasil ditemukan.</div>';
+          }
+        } catch (err) {
+          resultsDiv.innerHTML = '<div style="padding:1rem; color:red;">Terjadi kesalahan.</div>';
+        }
+      }, 400);
+    });
+  }
+
   fetchLatestAnnouncements();
   updateAuthNav();
   setupThemeToggle();
 });
-
-/**
- * Cek sesi admin, lalu:
- * - jika login  → hapus/sembunyikan "Login", tampilkan "Dashboard"
- * - jika belum  → pastikan "Login" ada, "Dashboard" tidak ada
- */
 async function updateAuthNav() {
   const nav = document.querySelector('.nav-links');
   if (!nav) return;
@@ -60,7 +145,6 @@ function setupThemeToggle() {
   const themeToggleBtn = document.getElementById('theme-toggle');
   if (!themeToggleBtn) return;
 
-  // Prevent double-binding if script is included more than once
   if (themeToggleBtn.dataset.themeBound === '1') {
     const isDark = document.documentElement.classList.contains('dark');
     themeToggleBtn.textContent = isDark ? '☀️' : '🌙';
@@ -83,13 +167,10 @@ function setupThemeToggle() {
   });
 }
 
-// ... (biarkan kode atas sampai fetchLatestAnnouncements) ...
-
 async function fetchLatestAnnouncements() {
   const container = document.getElementById('latest-announcements-container');
   if (!container) return;
 
-  // 1. Tampilkan Skeleton
   container.innerHTML = Array(3).fill(`
     <div class="card" style="margin-bottom: 1rem;">
       <div class="skeleton skeleton-title"></div>
@@ -112,7 +193,6 @@ async function fetchLatestAnnouncements() {
           day: 'numeric', month: 'long', year: 'numeric'
         });
 
-        // Menggunakan DOMPurify untuk membersihkan HTML, lalu diambil teksnya saja untuk ringkasan
         const tempDiv = document.createElement("div");
         tempDiv.innerHTML = DOMPurify.sanitize(item.description || '');
         const cleanText = tempDiv.textContent || tempDiv.innerText || "";
@@ -138,7 +218,6 @@ async function fetchLatestAnnouncements() {
     container.innerHTML = '<p style="color: red;">Gagal terhubung ke server.</p>';
   }
 }
-// ... (biarkan fungsi escapeHtml dan updateAuthNav di bawahnya) ...
 
 function escapeHtml(text) {
   if (!text) return '';

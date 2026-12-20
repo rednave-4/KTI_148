@@ -2,7 +2,6 @@ const app = require('./app');
 const pool = require('./config/database');
 const initializeDatabase = require('./config/initDb');
 require('dotenv').config();
-
 const PORT = process.env.PORT || 3000;
 
 async function startServer() {
@@ -10,11 +9,7 @@ async function startServer() {
     const connection = await pool.getConnection();
     console.log('✅ Berhasil terhubung ke MySQL');
     connection.release();
-
-    // Jalankan pembuatan tabel otomatis dari schema.sql
     await initializeDatabase();
-
-    // Server Express biasa (tanpa Socket.io)
     app.listen(PORT, () => {
       console.log(`🚀 Server berjalan di http://localhost:${PORT}`);
     });

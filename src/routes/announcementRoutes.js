@@ -1,14 +1,13 @@
 const express = require('express');
 const router = express.Router();
-
 const announcementController = require('../controllers/announcementController');
 const { requireAdmin } = require('../middleware/auth');
 const upload = require('../middleware/upload');
 
-// PUBLIC
+router.get('/search/global', announcementController.globalSearch);
+
 router.get('/', announcementController.getPublicAnnouncements);
 
-// ADMIN (harus sebelum /:id)
 router.get('/admin/list', requireAdmin, announcementController.getAdminAnnouncements);
 router.get('/admin/stats', requireAdmin, announcementController.getAdminStats);
 router.get('/admin/export', requireAdmin, announcementController.exportCSV);
@@ -18,7 +17,6 @@ router.put('/admin/:id', requireAdmin, upload.single('poster'), announcementCont
 router.patch('/admin/:id/status', requireAdmin, announcementController.updateStatus);
 router.delete('/admin/:id', requireAdmin, announcementController.deleteAnnouncement);
 
-// Public detail
 router.get('/:id', announcementController.getPublicAnnouncementById);
 
 module.exports = router;

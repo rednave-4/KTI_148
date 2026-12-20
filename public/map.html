@@ -8,16 +8,13 @@
   <link rel="stylesheet" href="/css/map.css">
 </head>
 <body>
-  <!-- Navbar Header -->
   <nav class="navbar">
     <a href="/" class="nav-brand">SMARIDASA</a>
     <ul class="nav-links">
-      <!-- Pindahkan class="active" ke menu yang sedang dibuka -->
       <li><a href="/">Beranda</a></li>
       <li><a href="/announcements.html">Pengumuman</a></li>
       <li><a href="/map.html">Denah Sekolah</a></li>
       <li><a href="/info.html">Informasi Sekolah</a></li>
-      <!-- Menu Login/Dashboard (Otomatis diurus oleh main.js) -->
       <li><a href="/admin/login.html">Login</a></li>
     </ul>
   </nav>
@@ -25,21 +22,17 @@
   <main class="container">
     <h1 style="color: var(--primary); margin-bottom: 0.5rem;">Denah & Navigasi Lokasi Sekolah</h1>
     <p style="color: var(--text-light); margin-bottom: 1.5rem;">Cari ruangan, pilih gedung/lantai, atau klik langsung pada area denah interaktif di bawah ini.</p>
-
-    <!-- Map Controls & Search -->
     <div class="map-controls">
       <div class="search-box">
         <input type="text" id="map-search-input" placeholder="🔍 Cari nama gedung, laboratorium, atau ruangan..." autocomplete="off">
         <div id="search-results" class="search-results-dropdown"></div>
       </div>
-
       <div class="map-zoom-controls" style="display: flex; gap: 0.4rem; align-items: center;">
         <button type="button" id="btn-fullscreen" class="btn btn-secondary" title="Layar Penuh" style="padding: 0.4rem 0.7rem;">⛶</button>
         <button type="button" id="zoom-in" class="btn btn-secondary" title="Perbesar" style="padding: 0.4rem 0.7rem;">+</button>
         <button type="button" id="zoom-out" class="btn btn-secondary" title="Perkecil" style="padding: 0.4rem 0.7rem;">−</button>
         <button type="button" id="zoom-reset" class="btn btn-secondary" title="Reset" style="padding: 0.4rem 0.7rem;">⟲</button>
       </div>
-
       <div style="display: flex; gap: 0.5rem; align-items: center;">
         <label for="map-select" style="font-size: 0.9rem; font-weight: 600;">Tampilan Denah:</label>
         <select id="map-select" style="padding: 0.55rem; border: 1px solid var(--border); border-radius: var(--radius);">
@@ -49,12 +42,33 @@
         </select>
       </div>
     </div>
-
-    <!-- Main Map Layout -->
+    <div class="card" style="margin-bottom: 1.5rem; padding: 1.25rem; display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between;">
+      <div style="flex: 1; min-width: 250px;">
+        <h3 style="margin: 0 0 0.5rem 0; color: var(--primary); font-size: 1.1rem;">🧭 Pencarian Rute</h3>
+        <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+          <select id="route-start" style="padding: 0.6rem; border-radius: 8px; border: 1px solid var(--border); flex: 1;">
+            <option value="">-- Pilih Lokasi Awal --</option>
+          </select>
+          <span style="font-weight: bold; color: var(--text-light);">➔</span>
+          <select id="route-end" style="padding: 0.6rem; border-radius: 8px; border: 1px solid var(--border); flex: 1;">
+            <option value="">-- Pilih Lokasi Tujuan --</option>
+          </select>
+        </div>
+      </div>
+      <div style="display: flex; gap: 0.5rem;">
+        <button type="button" id="btn-find-route" class="btn" style="padding: 0.6rem 1.2rem;">Cari Rute</button>
+        <button type="button" id="btn-clear-route" class="btn btn-secondary" style="padding: 0.6rem 1.2rem; display: none;">Hapus Rute</button>
+      </div>
+    </div>
+    <div id="route-info" class="card" style="display: none; margin-bottom: 1.5rem; background: #eff6ff; border-color: #bfdbfe;">
+      <h4 style="margin: 0 0 0.5rem 0; color: #1e3a8a; font-size: 1rem;">Informasi Perjalanan:</h4>
+        <p style="margin: 0; color: #1e40af; font-size: 0.95rem;">
+        Total Jarak: <strong id="route-distance">-</strong> <br>
+        Estimasi Waktu Jalan Kaki: <strong id="route-time">-</strong> 
+      </p>
+    </div>
     <div class="map-page-layout">
-      <!-- Wrapper Zoom/Pan + Container Penampung SVG -->
       <div class="map-viewport" id="map-viewport">
-
         <div id="map-tooltip"></div>
         <div class="map-legend">
           <div class="legend-item"><div class="legend-color" style="background:#ef4444;"></div> Area Akademik</div>
@@ -62,30 +76,23 @@
           <div class="legend-item"><div class="legend-color" style="background:#3b82f6;"></div> Ruangan Khusus</div>
         </div>
         <button type="button" class="btn-back-center" onclick="resetMapTransform()">🎯 Tengahkan Peta</button>
-
         <div class="svg-viewport" id="svg-container">
           <p style="color: var(--text-light);">Memuat peta SVG...</p>
         </div>
       </div>
-
-      <!-- Panel Informasi Detail Lokasi -->
       <div class="card location-info-panel" id="info-panel">
         <span class="info-badge" id="info-type">PETUNJUK</span>
         <h3 id="info-title" style="color: var(--primary); margin-bottom: 0.5rem;">Pilih Lokasi</h3>
-
         <div id="info-photo-wrap" style="margin-bottom: 0.75rem; display: none;">
           <img id="info-photo" alt="Foto lokasi" style="width: 100%; border-radius: 8px; max-height: 180px; object-fit: cover;">
         </div>
-
         <p id="info-description" style="color: var(--text-light); font-size: 0.95rem; margin-bottom: 0.75rem;">
           Klik pada ruangan/gedung di denah atau gunakan pencarian di atas untuk melihat detail informasi lokasi.
         </p>
-
         <div id="info-extra"></div>
       </div>
     </div>
   </main>
-
   <footer>
     <p>&copy; TIM KTI - 148: Jonathan Doxan P. ; Raphael Evander L.R. ; Zacky Ayyatullah</p>
   </footer>
