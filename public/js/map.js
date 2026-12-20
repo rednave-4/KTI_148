@@ -53,30 +53,39 @@ function setupMapZoom() {
   const zoomOutBtn = document.getElementById('zoom-out') || document.getElementById('zoom-out-btn');
   const zoomResetBtn = document.getElementById('zoom-reset') || document.getElementById('zoom-reset-btn');
   const fullscreenBtn = document.getElementById('btn-fullscreen');
+  const exitFullscreenBtn = document.getElementById('btn-exit-fullscreen');
 
   if (zoomInBtn) zoomInBtn.addEventListener('click', () => zoomBy(0.25));
   if (zoomOutBtn) zoomOutBtn.addEventListener('click', () => zoomBy(-0.25));
   if (zoomResetBtn) zoomResetBtn.addEventListener('click', resetMapTransform);
 
-  if (fullscreenBtn && viewport) {
+  if (viewport) {
     const syncFullscreenButton = () => {
+      if (!fullscreenBtn) return;
       const isFs = viewport.classList.contains('is-fullscreen');
       fullscreenBtn.textContent = isFs ? '✖' : '⛶';
       fullscreenBtn.title = isFs ? 'Keluar Layar Penuh' : 'Layar Penuh';
     };
 
-    fullscreenBtn.addEventListener('click', () => {
+    const toggleFullscreen = (forceExit = false) => {
+      if (forceExit) {
+        viewport.classList.remove('is-fullscreen');
+        syncFullscreenButton();
+        return;
+      }
       viewport.classList.toggle('is-fullscreen');
       if (viewport.classList.contains('is-fullscreen')) {
         resetMapTransform();
       }
       syncFullscreenButton();
-    });
+    };
 
-    document.addEventListener('keydown', (e) => {
+    if (fullscreenBtn) fullscreenBtn.addEventListener('click', () => toggleFullscreen());
+    if (exitFullscreenBtn) exitFullscreenBtn.addEventListener('click', () => toggleFullscreen(true));
+
+    window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && viewport.classList.contains('is-fullscreen')) {
-        viewport.classList.remove('is-fullscreen');
-        syncFullscreenButton();
+        toggleFullscreen(true);
       }
     });
   }
@@ -95,10 +104,48 @@ function setupMapZoom() {
   let isDragging = false;
   let hasDragged = false;
   let initialPinchDistance = 0;
+
+  // Momentum / efek meluncur saat pan dilepas
+  let velX = 0;
+  let velY = 0;
+  let lastMoveTime = 0;
+  let inertiaFrame = null;
+
+  const stopInertia = () => {
+    if (inertiaFrame) {
+      cancelAnimationFrame(inertiaFrame);
+      inertiaFrame = null;
+    }
+  };
+
+  const startInertia = () => {
+    stopInertia();
+    const friction = 0.92;
+    const step = () => {
+      if (Math.abs(velX) < 0.2 && Math.abs(velY) < 0.2) {
+        velX = 0;
+        velY = 0;
+        inertiaFrame = null;
+        return;
+      }
+      mapX += velX;
+      mapY += velY;
+      velX *= friction;
+      velY *= friction;
+      applyMapTransform();
+      inertiaFrame = requestAnimationFrame(step);
+    };
+    inertiaFrame = requestAnimationFrame(step);
+  };
+
   viewport.addEventListener('mousedown', (e) => {
     if (e.button !== 0) return;
+    stopInertia();
     isDragging = true;
     hasDragged = false;
+    velX = 0;
+    velY = 0;
+    lastMoveTime = performance.now();
     startX = e.clientX - mapX;
     startY = e.clientY - mapY;
     viewport.classList.add('is-panning', 'dragging');
@@ -107,14 +154,22 @@ function setupMapZoom() {
 
   window.addEventListener('mousemove', (e) => {
     if (!isDragging) return;
-    const dx = e.clientX - (startX + mapX);
-    const dy = e.clientY - (startY + mapY);
+    const nextX = e.clientX - startX;
+    const nextY = e.clientY - startY;
+    const dx = nextX - mapX;
+    const dy = nextY - mapY;
     if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
       hasDragged = true;
     }
 
-    mapX = e.clientX - startX;
-    mapY = e.clientY - startY;
+    const now = performance.now();
+    const dt = Math.max(8, now - lastMoveTime);
+    velX = (dx / dt) * 16;
+    velY = (dy / dt) * 16;
+    lastMoveTime = now;
+
+    mapX = nextX;
+    mapY = nextY;
     applyMapTransform();
   });
 
@@ -123,6 +178,7 @@ function setupMapZoom() {
     isDragging = false;
     viewport.classList.remove('is-panning', 'dragging');
     container.classList.remove('dragging');
+    startInertia();
 
     setTimeout(() => { hasDragged = false; }, 50);
   });
@@ -135,13 +191,19 @@ function setupMapZoom() {
   }, true);
 
   container.addEventListener('touchstart', (e) => {
+    stopInertia();
     if (e.touches.length === 1) {
       isDragging = true;
       hasDragged = false;
+      velX = 0;
+      velY = 0;
+      lastMoveTime = performance.now();
       startX = e.touches[0].clientX - mapX;
       startY = e.touches[0].clientY - mapY;
+      container.classList.add('dragging');
     } else if (e.touches.length === 2) {
       isDragging = false;
+      container.classList.remove('dragging');
       initialPinchDistance = Math.hypot(
         e.touches[0].clientX - e.touches[1].clientX,
         e.touches[0].clientY - e.touches[1].clientY
@@ -151,14 +213,23 @@ function setupMapZoom() {
 
   window.addEventListener('touchmove', (e) => {
     if (e.touches.length === 1 && isDragging) {
-      const dx = e.touches[0].clientX - (startX + mapX);
-      const dy = e.touches[0].clientY - (startY + mapY);
+      const nextX = e.touches[0].clientX - startX;
+      const nextY = e.touches[0].clientY - startY;
+      const dx = nextX - mapX;
+      const dy = nextY - mapY;
       if (Math.abs(dx) > 5 || Math.abs(dy) > 5) hasDragged = true;
 
-      mapX = e.touches[0].clientX - startX;
-      mapY = e.touches[0].clientY - startY;
+      const now = performance.now();
+      const dt = Math.max(8, now - lastMoveTime);
+      velX = (dx / dt) * 16;
+      velY = (dy / dt) * 16;
+      lastMoveTime = now;
+
+      mapX = nextX;
+      mapY = nextY;
       applyMapTransform();
     } else if (e.touches.length === 2 && initialPinchDistance > 0) {
+      if (e.cancelable) e.preventDefault();
       const currentDistance = Math.hypot(
         e.touches[0].clientX - e.touches[1].clientX,
         e.touches[0].clientY - e.touches[1].clientY
@@ -167,15 +238,18 @@ function setupMapZoom() {
       const rect = viewport.getBoundingClientRect();
       const cx = (e.touches[0].clientX + e.touches[1].clientX) / 2 - rect.left;
       const cy = (e.touches[0].clientY + e.touches[1].clientY) / 2 - rect.top;
-      zoomBy(factor > 1 ? 0.05 : -0.05, cx, cy);
+      // Lebih responsif: 0.15 per gerakan pinch
+      zoomBy(factor > 1 ? 0.15 : -0.15, cx, cy);
       initialPinchDistance = currentDistance;
     }
-  }, { passive: true });
+  }, { passive: false });
 
   window.addEventListener('touchend', (e) => {
     if (e.touches.length < 2) initialPinchDistance = 0;
     if (e.touches.length === 0) {
+      if (isDragging) startInertia();
       isDragging = false;
+      container.classList.remove('dragging');
       setTimeout(() => { hasDragged = false; }, 50);
     }
   });

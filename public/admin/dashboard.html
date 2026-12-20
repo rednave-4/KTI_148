@@ -14,7 +14,7 @@
     .modal-content { background: var(--card, var(--white)); padding: 2rem; border-radius: var(--radius); width: 100%; max-width: 600px; max-height: 90vh; overflow-y: auto; }
     .form-group { margin-bottom: 1rem; }
     .form-group label { display: block; margin-bottom: 0.3rem; font-weight: 500; font-size: 0.9rem; }
-    .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 0.5rem; border: 1px solid var(--border); border-radius: var(--radius); }
+    .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 0.5rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); color: var(--text); }
 
     .stats-grid {
       display: grid;
@@ -136,7 +136,7 @@
     <div class="card" style="padding: 1rem; margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
       <h3 style="margin: 0; color: var(--primary);">Daftar Pengumuman</h3>
       <div style="position: relative; width: 300px; max-width: 100%;">
-        <input type="text" id="admin-search" placeholder="Cari judul atau lokasi..." style="width: 100%; padding: 0.6rem 1rem 0.6rem 2.5rem; border: 1px solid var(--border); border-radius: 8px;">
+        <input type="text" id="admin-search" placeholder="Cari judul, deskripsi, lokasi, tanggal, penulis..." style="width: 100%; padding: 0.6rem 1rem 0.6rem 2.5rem; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text);">
         <span style="position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: var(--text-light);">🔍</span>
       </div>
     </div>
@@ -148,9 +148,10 @@
         <option value="published">Terbitkan (Published)</option>
         <option value="draft">Jadikan Draft</option>
         <option value="archived">Arsipkan (Archived)</option>
+        <option value="clone">Clone Massal (1 → N Draft)</option>
         <option value="delete" style="color: red;">Hapus Terpilih</option>
       </select>
-      <button id="execute-bulk-btn" class="btn btn-secondary" disabled>Terapkan ke yang Dipilih</button>
+      <button type="button" id="execute-bulk-btn" class="btn btn-secondary" disabled>Terapkan ke yang Dipilih</button>
     </div>
 
     <div class="card table-wrapper">

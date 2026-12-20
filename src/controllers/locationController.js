@@ -170,17 +170,28 @@ exports.updateLocation = async (req, res, next) => {
   try {
     const { id } = req.params;
     const { name, location_type, parent_location_id, description, sort_order } = req.body;
-    const [existing] = await pool.execute('SELECT photo_url FROM locations WHERE location_id = ?', [id]);
-    let photo_url = existing[0]?.photo_url || null;
+
+    const [existing] = await pool.execute(
+      'SELECT photo_url, sort_order FROM locations WHERE location_id = ?',
+      [id]
+    );
+    if (existing.length === 0) {
+      return res.status(404).json({ success: false, message: 'Lokasi tidak ditemukan.' });
+    }
+
+    let photo_url = existing[0].photo_url || null;
     if (req.file) {
       photo_url = await saveUploadedFile(req.file, 'locations');
     }
+
+    const finalSortOrder =
+      sort_order !== undefined && sort_order !== '' ? Number(sort_order) : (existing[0].sort_order ?? 0);
 
     await pool.execute(`
       UPDATE locations
       SET name = ?, location_type = ?, parent_location_id = ?, description = ?, sort_order = ?, photo_url = ?
       WHERE location_id = ?
-    `, [name, location_type, parent_location_id || null, description || null, sort_order || 0, photo_url, id]);
+    `, [name, location_type, parent_location_id || null, description || null, finalSortOrder, photo_url, id]);
 
     return res.json({ success: true, message: 'Lokasi diperbarui.' });
   } catch (error) {

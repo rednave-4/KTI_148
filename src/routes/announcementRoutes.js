@@ -12,6 +12,7 @@ router.get('/admin/list', requireAdmin, announcementController.getAdminAnnouncem
 router.get('/admin/stats', requireAdmin, announcementController.getAdminStats);
 router.get('/admin/export', requireAdmin, announcementController.exportCSV);
 router.post('/admin/bulk', requireAdmin, announcementController.bulkAction);
+router.post('/admin/bulk-clone', requireAdmin, announcementController.bulkClone);
 router.post('/admin', requireAdmin, upload.single('poster'), announcementController.createAnnouncement);
 router.put('/admin/:id', requireAdmin, upload.single('poster'), announcementController.updateAnnouncement);
 router.patch('/admin/:id/status', requireAdmin, announcementController.updateStatus);

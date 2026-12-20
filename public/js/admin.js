@@ -4,16 +4,14 @@ document.addEventListener('DOMContentLoaded', () => {
   loadAdminAnnouncements();
 
   const searchInput = document.getElementById('admin-search');
+  let searchDebounce = null;
   if (searchInput) {
     searchInput.addEventListener('input', (e) => {
-      const keyword = e.target.value.toLowerCase();
-      const rows = document.querySelectorAll('#admin-tbody tr');
-
-      rows.forEach(row => {
-        if (row.querySelector('td[colspan]')) return;
-        const text = row.textContent.toLowerCase();
-        row.style.display = text.includes(keyword) ? '' : 'none';
-      });
+      clearTimeout(searchDebounce);
+      const q = e.target.value.trim();
+      searchDebounce = setTimeout(() => {
+        loadAdminAnnouncements(q);
+      }, 350);
     });
   }
 
@@ -41,7 +39,7 @@ async function loadAdminStats() {
   try {
     const res = await fetch('/api/announcements/admin/stats');
     const result = await res.json();
-    
+
     if (result.success && result.data) {
       document.getElementById('stat-total').textContent = result.data.total;
       document.getElementById('stat-aktif').textContent = result.data.aktif;
@@ -84,7 +82,7 @@ const categoryLabels = {
   lainnya: 'Lainnya'
 };
 
-async function loadAdminAnnouncements() {
+async function loadAdminAnnouncements(searchQuery = '') {
   const tbody = document.getElementById('admin-tbody');
   if (tbody) {
     tbody.innerHTML = Array(5).fill(`
@@ -105,7 +103,11 @@ async function loadAdminAnnouncements() {
   if (bulkBtn) bulkBtn.disabled = true;
 
   try {
-    const res = await fetch('/api/announcements/admin/list');
+    const trimmedQuery = String(searchQuery || '').trim();
+    const url = trimmedQuery
+      ? `/api/announcements/admin/list?search=${encodeURIComponent(trimmedQuery)}`
+      : '/api/announcements/admin/list';
+    const res = await fetch(url);
     const result = await res.json();
 
     if (result.success && result.data && result.data.length > 0) {
@@ -137,7 +139,7 @@ async function loadAdminAnnouncements() {
             <small style="color:var(--text-light)">Oleh: ${escapeHtml(item.author_name || '-')}</small>
           </td>
           <td>${catLabel}</td>
-          <td>${item.event_date ? item.event_date.split('T')[0] : '-'}</td>
+          <td>${item.event_date ? String(item.event_date).split('T')[0] : '-'}</td>
           <td>${escapeHtml(item.location_name || '-')}</td>
           <td>
             <span style="padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.75rem; ${badgeStyle}">
@@ -145,9 +147,9 @@ async function loadAdminAnnouncements() {
             </span>
           </td>
           <td style="white-space: nowrap;">
-            <button onclick="window.location.href='/admin/announcement-form.html?id=${item.announcement_id}'" class="btn" style="padding: 0.3rem 0.6rem; font-size: 0.75rem; margin-right: 0.2rem;">Edit</button>
-            <button onclick="window.location.href='/admin/announcement-form.html?clone=${item.announcement_id}'" class="btn btn-secondary" style="padding: 0.3rem 0.6rem; font-size: 0.75rem; margin-right: 0.2rem; background: #e0f2fe; color: #0369a1;">Clone</button>
-            <button onclick="deleteItem(${item.announcement_id})" class="btn btn-secondary" style="padding: 0.3rem 0.6rem; font-size: 0.75rem; background: #fee2e2; color: #991b1b;">Hapus</button>
+            <button type="button" onclick="window.location.href='/admin/announcement-form.html?id=${item.announcement_id}'" class="btn" style="padding: 0.3rem 0.6rem; font-size: 0.75rem; margin-right: 0.2rem;">Edit</button>
+            <button type="button" onclick="window.location.href='/admin/announcement-form.html?clone=${item.announcement_id}'" class="btn btn-secondary" style="padding: 0.3rem 0.6rem; font-size: 0.75rem; margin-right: 0.2rem; background: #e0f2fe; color: #0369a1;">Clone</button>
+            <button type="button" onclick="deleteItem(${item.announcement_id})" class="btn btn-secondary" style="padding: 0.3rem 0.6rem; font-size: 0.75rem; background: #fee2e2; color: #991b1b;">Hapus</button>
           </td>
         `;
         tbody.appendChild(tr);
@@ -155,7 +157,8 @@ async function loadAdminAnnouncements() {
 
       setupBulkActions();
     } else {
-      tbody.innerHTML = '<tr><td colspan="7" style="text-align: center;">Belum ada data pengumuman.</td></tr>';
+      const emptyMessage = trimmedQuery ? 'Tidak ada hasil pencarian.' : 'Belum ada data pengumuman.';
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align: center;">${emptyMessage}</td></tr>`;
     }
   } catch (err) {
     tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: #dc2626; padding: 1.5rem;">Gagal memuat data.</td></tr>`;
@@ -170,13 +173,20 @@ function setupBulkActions() {
 
   if (!selectAll || !btn || !actionSelect) return;
 
+  const getCheckedValues = () =>
+    Array.from(document.querySelectorAll('.ann-checkbox'))
+      .filter(c => c.checked)
+      .map(c => c.value);
+
   const syncButtonState = () => {
-    const checkedCount = Array.from(checkboxes).filter(c => c.checked).length;
-    selectAll.checked = checkboxes.length > 0 && checkedCount === checkboxes.length;
+    const allBoxes = Array.from(document.querySelectorAll('.ann-checkbox'));
+    const checkedCount = allBoxes.filter(c => c.checked).length;
+    selectAll.checked = allBoxes.length > 0 && checkedCount === allBoxes.length;
     btn.disabled = checkedCount === 0;
   };
-  selectAll.addEventListener('change', (e) => {
-    checkboxes.forEach(cb => {
+
+  selectAll.onchange = (e) => {
+    document.querySelectorAll('.ann-checkbox').forEach(cb => {
       const row = cb.closest('tr');
       if (row && row.style.display === 'none') {
         cb.checked = false;
@@ -185,10 +195,10 @@ function setupBulkActions() {
       cb.checked = e.target.checked;
     });
     syncButtonState();
-  });
+  };
 
   checkboxes.forEach(cb => {
-    cb.addEventListener('change', syncButtonState);
+    cb.onchange = syncButtonState;
   });
 
   btn.onclick = async () => {
@@ -198,9 +208,51 @@ function setupBulkActions() {
       return;
     }
 
-    const selectedIds = Array.from(checkboxes).filter(c => c.checked).map(c => c.value);
+    const selectedIds = getCheckedValues();
     if (selectedIds.length === 0) {
       showToast('Pilih minimal satu data!', 'error');
+      return;
+    }
+
+    const currentSearch = document.getElementById('admin-search')?.value.trim() || '';
+
+    // ===== KHUSUS CLONE MASSAL =====
+    if (action === 'clone') {
+      if (selectedIds.length !== 1) {
+        alert('Pilih TEPAT 1 pengumuman untuk Clone Massal.');
+        return;
+      }
+      const countInput = prompt('Berapa kali pengumuman ini ingin di-clone? (1 - 50)', '10');
+      if (countInput === null) return;
+      const count = Number.parseInt(countInput, 10);
+      if (Number.isNaN(count) || count < 1 || count > 50) {
+        alert('Jumlah clone harus berupa angka antara 1 sampai 50.');
+        return;
+      }
+      if (!confirm(`Yakin ingin membuat ${count} salinan (draft) dari pengumuman terpilih?`)) return;
+
+      btn.disabled = true;
+      btn.textContent = 'Meng-clone...';
+      try {
+        const res = await fetch('/api/announcements/admin/bulk-clone', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: Number(selectedIds[0]), count })
+        });
+        const result = await res.json();
+        if (result.success) {
+          showToast(result.message || `${count} pengumuman berhasil di-clone.`, 'success');
+          actionSelect.value = '';
+          await Promise.all([loadAdminAnnouncements(currentSearch), loadAdminStats()]);
+        } else {
+          showToast(result.message || 'Gagal melakukan clone massal.', 'error');
+        }
+      } catch (err) {
+        showToast('Terjadi kesalahan server saat clone massal.', 'error');
+      } finally {
+        btn.textContent = 'Terapkan ke yang Dipilih';
+        syncButtonState();
+      }
       return;
     }
 
@@ -221,9 +273,8 @@ function setupBulkActions() {
 
       if (result.success) {
         showToast(result.message || 'Aksi massal berhasil!', 'success');
-        await Promise.all([loadAdminAnnouncements(), loadAdminStats()]);
-        selectAll.checked = false;
         actionSelect.value = '';
+        await Promise.all([loadAdminAnnouncements(currentSearch), loadAdminStats()]);
       } else {
         showToast(result.message || 'Gagal menerapkan aksi massal.', 'error');
       }
@@ -242,8 +293,8 @@ async function deleteItem(id) {
     const res = await fetch(`/api/announcements/admin/${id}`, { method: 'DELETE' });
     const result = await res.json();
     if (result.success) {
-      loadAdminAnnouncements();
-      loadAdminStats();
+      const currentSearch = document.getElementById('admin-search')?.value.trim() || '';
+      await Promise.all([loadAdminAnnouncements(currentSearch), loadAdminStats()]);
       showToast(result.message || 'Pengumuman berhasil dihapus.', 'success');
     } else {
       showToast(result.message || 'Gagal menghapus.', 'error');

@@ -47,10 +47,9 @@ body {
   color: var(--text);
   line-height: 1.6;
   transition: background-color 0.25s ease, color 0.25s ease;
-  
   display: flex;
   flex-direction: column;
-  min-height: 100vh; 
+  min-height: 100vh;
 }
 
 main {
@@ -731,7 +730,7 @@ body.modal-open {
   margin-bottom: 0 !important;
 }
 
-.rich-text-content ul, 
+.rich-text-content ul,
 .rich-text-content ol {
   margin-top: 0.25rem !important;
   margin-bottom: 0.75rem !important;
@@ -788,4 +787,30 @@ body.modal-open {
 
 html.dark .hover-card:hover {
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+}
+
+/* ==================== KALENDER EVENT (LIGHT & DARK) ==================== */
+.calendar-event {
+  display: block;
+  font-size: 0.72rem;
+  padding: 0.2rem 0.35rem;
+  border-radius: 4px;
+  background-color: #0B3D91;
+  color: #ffffff !important;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 0.25rem;
+}
+
+html.dark .calendar-event {
+  background-color: #2563eb !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+html.dark .calendar-event:hover {
+  background-color: #3b82f6 !important;
+  color: #ffffff !important;
 }

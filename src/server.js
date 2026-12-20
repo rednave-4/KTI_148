@@ -7,7 +7,7 @@ const PORT = process.env.PORT || 3000;
 async function startServer() {
   try {
     const connection = await pool.getConnection();
-    console.log('✅ Berhasil terhubung ke MySQL');
+    console.log('✅ Berhasil terhubung ke Database');
     connection.release();
     await initializeDatabase();
     app.listen(PORT, () => {

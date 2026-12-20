@@ -327,3 +327,11 @@ html.dark #svg-container svg {
 html.dark #route-info { background: #1e3a8a; border-color: #1e40af; }
 html.dark #route-info h4 { color: #bfdbfe; }
 html.dark #route-info p { color: #dbeafe; }
+
+.map-viewport.is-fullscreen #btn-exit-fullscreen {
+  display: block !important;
+}
+
+#svg-container {
+  transition: transform 0.12s ease-out;
+}

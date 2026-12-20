@@ -62,6 +62,7 @@ CREATE TABLE IF NOT EXISTS announcements (
   image_path VARCHAR(255) NULL,
   category VARCHAR(50) NOT NULL DEFAULT 'umum',
   status ENUM('draft', 'published', 'archived', 'done') NOT NULL DEFAULT 'draft',
+  is_pinned TINYINT(1) NOT NULL DEFAULT 0,
   published_at DATETIME NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -77,7 +78,48 @@ CREATE TABLE IF NOT EXISTS announcements (
   INDEX idx_announcements_status (status),
   INDEX idx_announcements_event_date (event_date),
   INDEX idx_announcements_location (location_id),
-  INDEX idx_announcements_category (category)
+  INDEX idx_announcements_category (category),
+  INDEX idx_announcements_pinned (is_pinned)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- =====================================================
+-- 3b. Tabel comments (Komentar v2: Balasan Admin + Like)
+-- =====================================================
+CREATE TABLE IF NOT EXISTS comments (
+  comment_id INT AUTO_INCREMENT PRIMARY KEY,
+  announcement_id INT NOT NULL,
+  parent_id INT NULL,
+  name VARCHAR(100) NOT NULL,
+  content TEXT NOT NULL,
+  is_admin TINYINT(1) NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+  CONSTRAINT fk_comments_announcement
+    FOREIGN KEY (announcement_id) REFERENCES announcements(announcement_id)
+    ON DELETE CASCADE ON UPDATE CASCADE,
+
+  CONSTRAINT fk_comments_parent
+    FOREIGN KEY (parent_id) REFERENCES comments(comment_id)
+    ON DELETE CASCADE ON UPDATE CASCADE,
+
+  INDEX idx_comments_announcement (announcement_id),
+  INDEX idx_comments_parent (parent_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- =====================================================
+-- 3c. Tabel comment_likes
+-- =====================================================
+CREATE TABLE IF NOT EXISTS comment_likes (
+  like_id INT AUTO_INCREMENT PRIMARY KEY,
+  comment_id INT NOT NULL,
+  client_token VARCHAR(100) NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+  UNIQUE KEY uk_comment_token (comment_id, client_token),
+
+  CONSTRAINT fk_likes_comment
+    FOREIGN KEY (comment_id) REFERENCES comments(comment_id)
+    ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- =====================================================

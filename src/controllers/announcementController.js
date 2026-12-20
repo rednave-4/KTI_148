@@ -57,22 +57,55 @@ exports.globalSearch = async (req, res, next) => {
 
 exports.getPublicAnnouncements = async (req, res, next) => {
   try {
-    const { search, category, sort, page = 1, limit = 6 } = req.query;
+    const { search, category, sort, page = 1, limit = 6, location_id, ongoing } = req.query;
     const safePage = Math.max(1, Number.parseInt(page, 10) || 1);
     const safeLimit = Math.max(1, Math.min(100, Number.parseInt(limit, 10) || 6));
     const offset = (safePage - 1) * safeLimit;
 
-    let baseQuery = `FROM announcements a LEFT JOIN locations l ON a.location_id = l.location_id WHERE a.status IN ('published', 'done')`;
+    const dateExpr = isPg
+      ? `TO_CHAR(a.event_date, 'YYYY-MM-DD')`
+      : `DATE_FORMAT(a.event_date, '%Y-%m-%d')`;
+    const startTimeExpr = isPg
+      ? `TO_CHAR(a.start_time, 'HH24:MI')`
+      : `TIME_FORMAT(a.start_time, '%H:%i')`;
+
+    let baseQuery = `
+      FROM announcements a
+      LEFT JOIN locations l ON a.location_id = l.location_id
+      WHERE a.status IN ('published', 'done')
+    `;
     const params = [];
 
     if (search && search.trim()) {
-      baseQuery += ` AND (a.title ${likeOp} ? OR a.description ${likeOp} ? OR l.name ${likeOp} ?)`;
       const term = `%${search.trim()}%`;
-      params.push(term, term, term);
+      baseQuery += ` AND (
+        a.title ${likeOp} ?
+        OR a.description ${likeOp} ?
+        OR l.name ${likeOp} ?
+        OR a.category ${likeOp} ?
+        OR ${dateExpr} ${likeOp} ?
+        OR ${startTimeExpr} ${likeOp} ?
+      )`;
+      params.push(term, term, term, term, term, term);
     }
+
     if (category && category.trim() && category !== 'all') {
       baseQuery += ` AND a.category = ?`;
       params.push(category.trim().toLowerCase());
+    }
+
+    if (location_id) {
+      baseQuery += ` AND a.location_id = ?`;
+      params.push(location_id);
+    }
+
+    if (ongoing === '1' || ongoing === 'true') {
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      const currentDate = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+      const currentTime = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+      baseQuery += ` AND a.event_date = ? AND a.start_time <= ? AND (a.end_time IS NULL OR a.end_time >= ?)`;
+      params.push(currentDate, currentTime, currentTime);
     }
 
     const [countRows] = await pool.execute(`SELECT COUNT(*) AS total ${baseQuery}`, params);
@@ -90,13 +123,12 @@ exports.getPublicAnnouncements = async (req, res, next) => {
     else if (sort === 'event_soon') orderBy = `ORDER BY a.is_pinned DESC, a.event_date ASC`;
     else if (sort === 'location_az') orderBy = `ORDER BY a.is_pinned DESC, l.name ASC`;
 
-    const computedStatusExpr = isPg
-      ? `CASE WHEN a.status = 'published' AND ${endExpr} < NOW() THEN 'done' ELSE a.status END`
-      : `CASE WHEN a.status = 'published' AND ${endExpr} < NOW() THEN 'done' ELSE a.status END`;
+    const computedStatusExpr = `CASE WHEN a.status = 'published' AND ${endExpr} < NOW() THEN 'done' ELSE a.status END`;
 
     const selectQuery = `
       SELECT a.announcement_id, a.title, a.slug, a.description, a.event_date,
              a.start_time, a.end_time, a.image_path, a.published_at, a.category,
+             a.is_pinned,
              l.location_id, l.name AS location_name,
              ${computedStatusExpr} AS computed_status
       ${baseQuery}
@@ -141,13 +173,39 @@ exports.getPublicAnnouncementById = async (req, res, next) => {
 
 exports.getAdminAnnouncements = async (req, res, next) => {
   try {
-    const [rows] = await pool.execute(
-      `SELECT a.*, l.name AS location_name, adm.full_name AS author_name
-       FROM announcements a
-       LEFT JOIN locations l ON a.location_id = l.location_id
-       LEFT JOIN admins adm ON a.admin_id = adm.admin_id
-       ORDER BY a.is_pinned DESC, a.created_at DESC`
-    );
+    const { search } = req.query;
+    const dateExpr = isPg
+      ? `TO_CHAR(a.event_date, 'YYYY-MM-DD')`
+      : `DATE_FORMAT(a.event_date, '%Y-%m-%d')`;
+    const startTimeExpr = isPg
+      ? `TO_CHAR(a.start_time, 'HH24:MI')`
+      : `TIME_FORMAT(a.start_time, '%H:%i')`;
+
+    let query = `
+      SELECT a.*, l.name AS location_name, adm.full_name AS author_name
+      FROM announcements a
+      LEFT JOIN locations l ON a.location_id = l.location_id
+      LEFT JOIN admins adm ON a.admin_id = adm.admin_id
+    `;
+    const params = [];
+
+    if (search && search.trim()) {
+      const term = `%${search.trim()}%`;
+      query += ` WHERE (
+        a.title ${likeOp} ?
+        OR a.description ${likeOp} ?
+        OR l.name ${likeOp} ?
+        OR a.category ${likeOp} ?
+        OR a.status ${likeOp} ?
+        OR ${dateExpr} ${likeOp} ?
+        OR ${startTimeExpr} ${likeOp} ?
+        OR adm.full_name ${likeOp} ?
+      )`;
+      params.push(term, term, term, term, term, term, term, term);
+    }
+
+    query += ` ORDER BY a.is_pinned DESC, a.created_at DESC`;
+    const [rows] = await pool.execute(query, params);
     return res.json({ success: true, data: rows });
   } catch (error) {
     next(error);
@@ -337,6 +395,73 @@ exports.bulkAction = async (req, res, next) => {
     }
 
     return res.json({ success: true, message: 'Aksi massal berhasil diterapkan.' });
+  } catch (error) {
+    next(error);
+  }
+};
+
+exports.bulkClone = async (req, res, next) => {
+  try {
+    const { id, count } = req.body;
+    const totalClone = Number(count);
+    const admin_id = req.session.admin.id;
+
+    if (!id || !Number.isInteger(totalClone) || totalClone < 1 || totalClone > 50) {
+      return res.status(400).json({
+        success: false,
+        message: 'ID wajib diisi dan jumlah clone harus antara 1 sampai 50.'
+      });
+    }
+
+    const [sourceRows] = await pool.execute(
+      'SELECT * FROM announcements WHERE announcement_id = ?',
+      [id]
+    );
+    if (sourceRows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Pengumuman sumber tidak ditemukan.'
+      });
+    }
+
+    const src = sourceRows[0];
+    const baseTitle = String(src.title || 'Pengumuman').trim();
+    const safeEventDate = formatDateOnly(src.event_date);
+    const insertedIds = [];
+
+    for (let i = 1; i <= totalClone; i++) {
+      const suffix = ` (Copy ${i})`;
+      const maxBaseLen = 200 - suffix.length;
+      const truncatedBase = baseTitle.length > maxBaseLen
+        ? baseTitle.slice(0, maxBaseLen).trim()
+        : baseTitle;
+      const newTitle = `${truncatedBase}${suffix}`;
+
+      const [result] = await pool.execute(
+        `INSERT INTO announcements
+         (admin_id, location_id, title, slug, description, event_date, start_time, end_time, image_path, category, status, is_pinned, published_at)
+         VALUES (?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, 'draft', 0, NULL)`,
+        [
+          admin_id,
+          src.location_id || null,
+          newTitle,
+          src.description || null,
+          safeEventDate,
+          src.start_time,
+          src.end_time || null,
+          src.image_path || null,
+          src.category || 'umum'
+        ]
+      );
+      if (result && result.insertId) insertedIds.push(result.insertId);
+    }
+
+    return res.status(201).json({
+      success: true,
+      message: `${totalClone} pengumuman berhasil di-clone sebagai draft.`,
+      count: totalClone,
+      inserted_ids: insertedIds
+    });
   } catch (error) {
     next(error);
   }

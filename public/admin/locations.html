@@ -173,6 +173,13 @@
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
         const id = document.getElementById('loc-id').value;
+        const photoInput = document.getElementById('loc-photo');
+        const photoFile = photoInput.files[0];
+
+        if (photoFile && photoFile.size > 4 * 1024 * 1024) {
+          alert('Ukuran foto terlalu besar (maksimal 4 MB). Silakan kompres gambar terlebih dahulu.');
+          return;
+        }
 
         const formData = new FormData();
         formData.append('name', document.getElementById('loc-name').value.trim());
@@ -180,21 +187,24 @@
         formData.append('parent_location_id', document.getElementById('loc-parent').value || '');
         formData.append('description', document.getElementById('loc-desc').value.trim());
 
-        const photoFile = document.getElementById('loc-photo').files[0];
         if (photoFile) formData.append('photo', photoFile);
 
         const url = id ? `/api/locations/admin/${id}` : '/api/locations/admin';
         const method = id ? 'PUT' : 'POST';
 
-        const res = await fetch(url, { method, body: formData });
-        const result = await res.json();
+        try {
+          const res = await fetch(url, { method, body: formData });
+          const result = await res.json();
 
-        if (result.success) {
-          alert('Berhasil disimpan!');
-          cancelBtn.click();
-          loadLocations();
-        } else {
-          alert(result.message);
+          if (result.success) {
+            alert('Berhasil disimpan!');
+            cancelBtn.click();
+            loadLocations();
+          } else {
+            alert(result.message || 'Gagal menyimpan lokasi.');
+          }
+        } catch (err) {
+          alert('Terjadi kesalahan koneksi server.');
         }
       });
 

@@ -206,7 +206,7 @@ document.addEventListener("DOMContentLoaded", () => {
           const prefix = ev.is_pinned == 1 ? "📌 " : "";
           return `
             <a href="/announcement-detail.html?id=${encodeURIComponent(ev.announcement_id)}"
-               class="cal-event-chip${pinnedClass}"
+               class="calendar-event${pinnedClass}"
                title="${escapeHtml(ev.title || "")}">
               ${prefix}${escapeHtml(ev.title || "")}
             </a>
@@ -372,6 +372,18 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   syncViewButtons();
+
+  // Baca parameter URL (misal ?search=Gedung%20Ulin)
+  const urlParams = new URLSearchParams(window.location.search);
+  const initialSearch = urlParams.get("search");
+  const initialCategory = urlParams.get("category");
+  if (initialSearch && searchInput) {
+    searchInput.value = initialSearch;
+  }
+  if (initialCategory && categoryFilter) {
+    categoryFilter.value = initialCategory;
+  }
+
   fetchAnnouncements(1, 6);
 });
 
