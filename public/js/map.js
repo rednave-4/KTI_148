@@ -11,6 +11,13 @@ let mapY = 0;
 let startX = 0;
 let startY = 0;
 
+// ====== TAHAP 5: Konstanta GPS & Animation ======
+// Koordinat pusat Kampus A SMAN 10 Samarinda (perkiraan; silakan ganti sesuai Google Maps)
+const SCHOOL_CENTER = { lat: -0.4874, lon: 117.1494 };
+const SCHOOL_RADIUS_M = 300; // radius toleransi area sekolah (meter)
+let gpsWatchId = null;
+let routeAnimationFrame = null;
+
 function getSvgContainer() {
   return document.getElementById('svg-container');
 }
@@ -238,7 +245,6 @@ function setupMapZoom() {
       const rect = viewport.getBoundingClientRect();
       const cx = (e.touches[0].clientX + e.touches[1].clientX) / 2 - rect.left;
       const cy = (e.touches[0].clientY + e.touches[1].clientY) / 2 - rect.top;
-      // Lebih responsif: 0.15 per gerakan pinch
       zoomBy(factor > 1 ? 0.15 : -0.15, cx, cy);
       initialPinchDistance = currentDistance;
     }
@@ -451,6 +457,39 @@ async function fetchLocationDetailBySvgId(svgElementId) {
         htmlExtra += `<p style="font-size: 0.85rem; color: var(--text-light); margin-bottom: 0.75rem;"><strong>Bagian dari:</strong> ${escapeHtml(loc.parent_name)}</p>`;
       }
 
+      // ===== TAHAP 5: Kegiatan Sedang Berlangsung =====
+      let ongoingHTML = '';
+      if (loc.location_id) {
+        try {
+          const ongoingRes = await fetch(`/api/announcements?location_id=${encodeURIComponent(loc.location_id)}&ongoing=1&limit=3`);
+          const ongoingResult = await ongoingRes.json();
+          if (ongoingResult.success && Array.isArray(ongoingResult.data) && ongoingResult.data.length > 0) {
+            const items = ongoingResult.data.slice(0, 3);
+            ongoingHTML = `
+              <div class="ongoing-box">
+                <div class="ongoing-title">🟢 Sedang Berlangsung</div>
+                ${items.map((a) => {
+                  const start = (a.start_time || '').slice(0, 5);
+                  const end = a.end_time ? `${(a.end_time).slice(0, 5)}` : 'selesai';
+                  return `
+                    <a href="/announcement-detail.html?id=${a.announcement_id}" class="ongoing-item">
+                      <strong>${escapeHtml(a.title)}</strong>
+                      <small>${start} s.d. ${end}</small>
+                    </a>
+                  `;
+                }).join('')}
+              </div>
+            `;
+          } else {
+            ongoingHTML = `<p style="font-size: 0.78rem; color: var(--text-light); margin: 0.6rem 0;">Tidak ada kegiatan yang sedang berlangsung saat ini.</p>`;
+          }
+        } catch (err) {
+          console.error('Gagal memuat ongoing:', err);
+        }
+      }
+      htmlExtra += ongoingHTML;
+      // =================================================
+
       htmlExtra += `
         <div style="display: flex; flex-direction: column; gap: 0.5rem; margin-top: 1rem;">
           <a href="/announcements.html?search=${encodeURIComponent(loc.name)}" class="btn" style="font-size: 0.8rem; padding: 0.5rem; text-align: center;">
@@ -657,11 +696,18 @@ async function setupRouteNavigation() {
   const endSelect = document.getElementById('route-end');
   const btnFind = document.getElementById('btn-find-route');
   const btnClear = document.getElementById('btn-clear-route');
+  const btnSwap = document.getElementById('btn-swap-route');
   const routeInfo = document.getElementById('route-info');
   const distanceEl = document.getElementById('route-distance');
   const timeEl = document.getElementById('route-time');
+  const stepsEl = document.getElementById('route-steps');
+  const btnGps = document.getElementById('btn-use-gps');
+  const gpsStatus = document.getElementById('gps-status');
 
   if (!startSelect || !endSelect) return;
+
+  let hasCalculatedRoute = false;
+  let recalcTimeout = null;
 
   try {
     const res = await fetch('/api/locations');
@@ -669,10 +715,8 @@ async function setupRouteNavigation() {
     if (result.success) {
       result.data.forEach((loc) => {
         if (loc.location_type !== 'SCHOOL') {
-          const opt1 = new Option(loc.name, loc.location_id);
-          const opt2 = new Option(loc.name, loc.location_id);
-          startSelect.add(opt1);
-          endSelect.add(opt2);
+          startSelect.add(new Option(loc.name, loc.location_id));
+          endSelect.add(new Option(loc.name, loc.location_id));
         }
       });
     }
@@ -683,58 +727,316 @@ async function setupRouteNavigation() {
   window.clearRoute = function () {
     const svg = document.querySelector('#svg-container svg');
     if (svg) {
-      svg.querySelectorAll('.route-line, .route-marker-start, .route-marker-end').forEach((el) => el.remove());
+      svg.querySelectorAll('.route-line, .route-marker-start, .route-marker-end, .route-marker-moving').forEach((el) => el.remove());
+    }
+    if (routeAnimationFrame) {
+      cancelAnimationFrame(routeAnimationFrame);
+      routeAnimationFrame = null;
     }
     if (routeInfo) routeInfo.style.display = 'none';
     if (btnClear) btnClear.style.display = 'none';
     if (btnFind) btnFind.style.display = 'inline-block';
     startSelect.value = '';
     endSelect.value = '';
+    if (stepsEl) stepsEl.innerHTML = '';
+    hasCalculatedRoute = false;
   };
 
   if (btnClear) btnClear.onclick = window.clearRoute;
 
-  if (btnFind) {
-    btnFind.onclick = async () => {
-      const startId = startSelect.value;
-      const endId = endSelect.value;
+  async function calculateRoute({ showAlertOnSame = true } = {}) {
+    const startId = startSelect.value;
+    const endId = endSelect.value;
+    if (!startId || !endId) return;
+    if (startId === endId) {
+      if (showAlertOnSame) alert('Lokasi awal dan tujuan tidak boleh sama.');
+      return;
+    }
 
-      if (!startId || !endId) return alert('Pilih lokasi awal dan tujuan terlebih dahulu!');
-      if (startId === endId) return alert('Lokasi awal dan tujuan tidak boleh sama.');
-
+    if (btnFind) {
       btnFind.textContent = 'Menghitung...';
       btnFind.disabled = true;
+    }
 
-      try {
-        const res = await fetch(`/api/navigation/route?start_loc_id=${encodeURIComponent(startId)}&end_loc_id=${encodeURIComponent(endId)}`);
-        const result = await res.json();
-        if (!result.success) {
-          alert(result.message || 'Rute tidak ditemukan.');
-          return;
-        }
-        drawRouteOnMap(result.data.path);
-        if (distanceEl) distanceEl.textContent = `${result.data.totalDistanceMeters} meter`;
-        if (timeEl) timeEl.textContent = `${result.data.estimateMinutes} menit`;
-        if (routeInfo) routeInfo.style.display = 'block';
+    try {
+      const res = await fetch(`/api/navigation/route?start_loc_id=${encodeURIComponent(startId)}&end_loc_id=${encodeURIComponent(endId)}`);
+      const result = await res.json();
+      if (!result.success) {
+        alert(result.message || 'Rute tidak ditemukan.');
+        return;
+      }
 
-        btnFind.style.display = 'none';
-        if (btnClear) btnClear.style.display = 'inline-block';
-      } catch (err) {
-        console.error(err);
-        alert('Terjadi kesalahan sistem.');
-      } finally {
+      drawRouteOnMap(result.data.path);
+      animateRouteMarker(result.data.path);
+      if (distanceEl) distanceEl.textContent = String(result.data.totalDistanceMeters);
+      if (timeEl) timeEl.textContent = String(result.data.estimateMinutes);
+      renderRouteSteps(result.data.path);
+      if (routeInfo) routeInfo.style.display = 'block';
+      if (btnFind) btnFind.style.display = 'none';
+      if (btnClear) btnClear.style.display = 'inline-block';
+      hasCalculatedRoute = true;
+    } catch (err) {
+      console.error(err);
+      alert('Terjadi kesalahan sistem.');
+    } finally {
+      if (btnFind) {
         btnFind.textContent = 'Cari Rute';
         btnFind.disabled = false;
       }
+    }
+  }
+
+  // Tombol swap
+  if (btnSwap) {
+    btnSwap.onclick = () => {
+      const a = startSelect.value;
+      const b = endSelect.value;
+      startSelect.value = b;
+      endSelect.value = a;
+      if (startSelect.value && endSelect.value) {
+        calculateRoute({ showAlertOnSame: true });
+      } else if (hasCalculatedRoute) {
+        window.clearRoute();
+      }
     };
   }
+
+  // Auto-recalculate (debounce ±300 ms) saat pilihan berubah setelah rute aktif
+  const autoRecalc = () => {
+    clearTimeout(recalcTimeout);
+    if (!startSelect.value || !endSelect.value) {
+      if (hasCalculatedRoute) window.clearRoute();
+      return;
+    }
+    if (!hasCalculatedRoute) return;
+    recalcTimeout = setTimeout(() => {
+      calculateRoute({ showAlertOnSame: false });
+    }, 300);
+  };
+
+  startSelect.addEventListener('change', autoRecalc);
+  endSelect.addEventListener('change', autoRecalc);
+
+  if (btnFind) {
+    btnFind.onclick = () => calculateRoute({ showAlertOnSame: true });
+  }
+
+  // ===== GPS sederhana =====
+  if (btnGps && gpsStatus) {
+    btnGps.onclick = () => {
+      if (!navigator.geolocation) {
+        gpsStatus.textContent = 'Browser tidak mendukung GPS.';
+        return;
+      }
+      gpsStatus.textContent = 'Mendeteksi lokasi...';
+      if (gpsWatchId !== null) navigator.geolocation.clearWatch(gpsWatchId);
+      gpsWatchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          const { latitude, longitude, accuracy } = pos.coords;
+          const dist = haversine(latitude, longitude, SCHOOL_CENTER.lat, SCHOOL_CENTER.lon);
+          btnGps.textContent = '🔄 Perbarui Lokasi';
+          if (dist <= SCHOOL_RADIUS_M) {
+            gpsStatus.textContent = `Dalam area sekolah — menggunakan perkiraan tengah peta (jarak ${Math.round(dist)} m, ±${Math.round(accuracy)} m).`;
+            showGpsMarkerInCenter();
+          } else {
+            gpsStatus.textContent = `Anda berada di luar area sekolah (jarak ${Math.round(dist)} m).`;
+            removeGpsMarker();
+          }
+        },
+        (err) => {
+          let msg = 'Gagal mendapatkan lokasi.';
+          if (err.code === 1) msg = 'Izin lokasi diperlukan.';
+          else if (err.code === 2) msg = 'Lokasi tidak tersedia.';
+          else if (err.code === 3) msg = 'Waktu permintaan lokasi habis.';
+          gpsStatus.textContent = msg;
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 5000 }
+      );
+    };
+  }
+}
+
+// ==========================================
+// Helper: Hitung jarak Haversine (meter)
+// ==========================================
+function haversine(lat1, lon1, lat2, lon2) {
+  const R = 6371000;
+  const toRad = (d) => (d * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+// ==========================================
+// Helper: Marker GPS di tengah peta
+// ==========================================
+function showGpsMarkerInCenter() {
+  const svg = document.querySelector('#svg-container svg');
+  if (!svg) return;
+  svg.querySelectorAll('.gps-marker, .gps-marker-ring, .gps-label').forEach((el) => el.remove());
+  const cx = 800;
+  const cy = 500;
+  const ring = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+  ring.setAttribute('cx', cx);
+  ring.setAttribute('cy', cy);
+  ring.setAttribute('r', '10');
+  ring.setAttribute('class', 'gps-marker-ring');
+  svg.appendChild(ring);
+
+  const marker = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+  marker.setAttribute('cx', cx);
+  marker.setAttribute('cy', cy);
+  marker.setAttribute('r', '8');
+  marker.setAttribute('class', 'gps-marker');
+  svg.appendChild(marker);
+
+  const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+  label.setAttribute('x', cx);
+  label.setAttribute('y', cy - 18);
+  label.setAttribute('class', 'gps-label');
+  label.textContent = 'Posisi Anda (perkiraan)';
+  svg.appendChild(label);
+}
+
+function removeGpsMarker() {
+  const svg = document.querySelector('#svg-container svg');
+  if (!svg) return;
+  svg.querySelectorAll('.gps-marker, .gps-marker-ring, .gps-label').forEach((el) => el.remove());
+}
+
+// ==========================================
+// Helper: Render langkah navigasi
+// ==========================================
+function renderRouteSteps(path) {
+  const stepsEl = document.getElementById('route-steps');
+  if (!stepsEl) return;
+  if (!path || path.length < 2) {
+    stepsEl.innerHTML = '';
+    return;
+  }
+
+  const steps = [];
+  for (let i = 0; i < path.length - 1; i++) {
+    const p1 = path[i];
+    const p2 = path[i + 1];
+    const dx = p2.x - p1.x;
+    const dy = p2.y - p1.y;
+    const distPx = Math.hypot(dx, dy);
+    const distM = Math.max(1, Math.round(distPx * 0.286));
+    let action = 'Lurus';
+    if (i > 0) {
+      const prev = path[i - 1];
+      const pdx = p1.x - prev.x;
+      const pdy = p1.y - prev.y;
+      const a1 = Math.atan2(pdy, pdx);
+      const a2 = Math.atan2(dy, dx);
+      let diff = ((a2 - a1 + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+      const deg = (diff * 180) / Math.PI;
+      if (Math.abs(deg) < 30) action = 'Lurus';
+      else if (Math.abs(deg) > 150) action = 'Putar balik';
+      else if (deg > 0) action = 'Belok kanan';
+      else action = 'Belok kiri';
+    }
+    steps.push({ action, distance: distM });
+  }
+
+  const merged = [];
+  steps.forEach((s) => {
+    const last = merged[merged.length - 1];
+    if (last && last.action === s.action) last.distance += s.distance;
+    else merged.push({ ...s });
+  });
+
+  const iconFor = (a) => {
+    if (a === 'Lurus') return '↑';
+    if (a === 'Belok kiri') return '↰';
+    if (a === 'Belok kanan') return '↱';
+    if (a === 'Putar balik') return '↺';
+    return '•';
+  };
+
+  stepsEl.innerHTML = merged
+    .map(
+      (s, idx) => `
+      <div class="route-step">
+        <span class="route-step-icon">${iconFor(s.action)}</span>
+        <span>${idx + 1}. ${s.action}</span>
+        <span class="route-step-distance">${s.distance} m</span>
+      </div>
+    `
+    )
+    .join('');
+}
+
+// ==========================================
+// Helper: Animasi marker rute bergerak
+// ==========================================
+function animateRouteMarker(path) {
+  const svg = document.querySelector('#svg-container svg');
+  if (!svg || !path || path.length < 2) return;
+  svg.querySelectorAll('.route-marker-moving').forEach((el) => el.remove());
+  if (routeAnimationFrame) {
+    cancelAnimationFrame(routeAnimationFrame);
+    routeAnimationFrame = null;
+  }
+
+  const marker = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+  marker.setAttribute('class', 'route-marker-moving');
+  marker.setAttribute('r', '7');
+  marker.setAttribute('fill', '#10b981');
+  marker.setAttribute('stroke', '#ffffff');
+  marker.setAttribute('stroke-width', '2');
+  svg.appendChild(marker);
+
+  const segLengths = [];
+  let totalLength = 0;
+  for (let i = 0; i < path.length - 1; i++) {
+    const dx = path[i + 1].x - path[i].x;
+    const dy = path[i + 1].y - path[i].y;
+    const len = Math.hypot(dx, dy);
+    segLengths.push(len);
+    totalLength += len;
+  }
+
+  const duration = Math.max(2000, Math.min(12000, (totalLength / 100) * 1000));
+  const startTime = performance.now();
+
+  function step(now) {
+    const elapsed = now - startTime;
+    const progress = Math.min(1, elapsed / duration);
+    const targetDist = progress * totalLength;
+    let acc = 0;
+    let pos = { x: path[0].x, y: path[0].y };
+
+    for (let i = 0; i < segLengths.length; i++) {
+      if (acc + segLengths[i] >= targetDist) {
+        const t = segLengths[i] === 0 ? 0 : (targetDist - acc) / segLengths[i];
+        pos.x = path[i].x + (path[i + 1].x - path[i].x) * t;
+        pos.y = path[i].y + (path[i + 1].y - path[i].y) * t;
+        break;
+      }
+      acc += segLengths[i];
+    }
+
+    marker.setAttribute('cx', pos.x);
+    marker.setAttribute('cy', pos.y);
+
+    if (progress < 1) {
+      routeAnimationFrame = requestAnimationFrame(step);
+    } else {
+      routeAnimationFrame = null;
+    }
+  }
+
+  routeAnimationFrame = requestAnimationFrame(step);
 }
 
 function drawRouteOnMap(path) {
   const svg = document.querySelector('#svg-container svg');
   if (!svg || !path || path.length < 2) return;
 
-  svg.querySelectorAll('.route-line, .route-marker-start, .route-marker-end').forEach((el) => el.remove());
+  svg.querySelectorAll('.route-line, .route-marker-start, .route-marker-end, .route-marker-moving').forEach((el) => el.remove());
 
   const svgNs = 'http://www.w3.org/2000/svg';
   const polyline = document.createElementNS(svgNs, 'polyline');
@@ -742,6 +1044,7 @@ function drawRouteOnMap(path) {
   const pointsStr = path.map((p) => `${p.x},${p.y}`).join(' ');
   polyline.setAttribute('points', pointsStr);
   svg.appendChild(polyline);
+
   const startNode = path[0];
   const startCircle = document.createElementNS(svgNs, 'circle');
   startCircle.setAttribute('cx', startNode.x);
@@ -749,6 +1052,7 @@ function drawRouteOnMap(path) {
   startCircle.setAttribute('r', '10');
   startCircle.setAttribute('class', 'route-marker-start');
   svg.appendChild(startCircle);
+
   const endNode = path[path.length - 1];
   const endCircle = document.createElementNS(svgNs, 'circle');
   endCircle.setAttribute('cx', endNode.x);

@@ -42,31 +42,44 @@
         </select>
       </div>
     </div>
-    <div class="card" style="margin-bottom: 1.5rem; padding: 1.25rem; display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between;">
-      <div style="flex: 1; min-width: 250px;">
-        <h3 style="margin: 0 0 0.5rem 0; color: var(--primary); font-size: 1.1rem;">🧭 Pencarian Rute</h3>
-        <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
-          <select id="route-start" style="padding: 0.6rem; border-radius: 8px; border: 1px solid var(--border); flex: 1;">
-            <option value="">-- Pilih Lokasi Awal --</option>
-          </select>
-          <span style="font-weight: bold; color: var(--text-light);">➔</span>
-          <select id="route-end" style="padding: 0.6rem; border-radius: 8px; border: 1px solid var(--border); flex: 1;">
-            <option value="">-- Pilih Lokasi Tujuan --</option>
-          </select>
-        </div>
-      </div>
-      <div style="display: flex; gap: 0.5rem;">
+
+    <!-- PANEL RUTE NAVIGASI BARU (Tahap 5) -->
+    <div class="card" style="margin-bottom: 1.5rem; padding: 1.25rem;">
+      <h3 style="margin: 0 0 0.75rem 0; color: var(--primary); font-size: 1.1rem;">🧭 Pencarian Rute</h3>
+      <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+        <select id="route-start" style="padding: 0.6rem; border-radius: 8px; border: 1px solid var(--border); flex: 1; min-width: 180px; background: var(--bg); color: var(--text);">
+          <option value="">-- Pilih Lokasi Awal --</option>
+        </select>
+        <button type="button" id="btn-swap-route" title="Tukar Arah Awal ↔ Tujuan"
+          style="padding: 0.55rem 0.8rem; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); cursor: pointer; font-size: 1.1rem; font-weight: 700;">⇄</button>
+        <select id="route-end" style="padding: 0.6rem; border-radius: 8px; border: 1px solid var(--border); flex: 1; min-width: 180px; background: var(--bg); color: var(--text);">
+          <option value="">-- Pilih Lokasi Tujuan --</option>
+        </select>
         <button type="button" id="btn-find-route" class="btn" style="padding: 0.6rem 1.2rem;">Cari Rute</button>
         <button type="button" id="btn-clear-route" class="btn btn-secondary" style="padding: 0.6rem 1.2rem; display: none;">Hapus Rute</button>
       </div>
+      <div style="margin-top: 0.75rem; display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center;">
+        <button type="button" id="btn-use-gps" class="btn btn-secondary" style="padding: 0.5rem 1rem; font-size: 0.85rem;">📍 Gunakan Lokasi Saya</button>
+        <span id="gps-status" style="font-size: 0.82rem; color: var(--text-light);"></span>
+      </div>
     </div>
-    <div id="route-info" class="card" style="display: none; margin-bottom: 1.5rem; background: #eff6ff; border-color: #bfdbfe;">
-      <h4 style="margin: 0 0 0.5rem 0; color: #1e3a8a; font-size: 1rem;">Informasi Perjalanan:</h4>
-        <p style="margin: 0; color: #1e40af; font-size: 0.95rem;">
-        Total Jarak: <strong id="route-distance">-</strong> <br>
-        Estimasi Waktu Jalan Kaki: <strong id="route-time">-</strong> 
-      </p>
+
+    <!-- KARTU INFO RUTE (Tahap 5) -->
+    <div id="route-info" class="route-info-card" style="display: none;">
+      <div>
+        <div style="font-size: 0.75rem; color: var(--text-light); text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px;">Estimasi Perjalanan</div>
+        <div style="display: flex; align-items: baseline; gap: 0.5rem; margin-top: 0.35rem; flex-wrap: wrap;">
+          <span id="route-time" style="font-size: 1.6rem; font-weight: 800; color: var(--primary);">-</span>
+          <span style="font-size: 0.85rem; color: var(--text-light);">menit</span>
+          <span style="color: var(--border); font-size: 1.1rem; margin: 0 0.25rem;">•</span>
+          <span id="route-distance" style="font-size: 1.05rem; font-weight: 700; color: var(--text);">-</span>
+          <span style="font-size: 0.85rem; color: var(--text-light);">meter</span>
+        </div>
+        <div style="font-size: 0.8rem; color: var(--text-light); margin-top: 0.3rem;">🚶 Jalan kaki • estimasi kecepatan 1,4 m/detik</div>
+      </div>
+      <div id="route-steps" style="margin-top: 1rem; padding-top: 0.85rem; border-top: 1px solid var(--border);"></div>
     </div>
+
     <div class="map-page-layout">
       <div class="map-viewport" id="map-viewport">
         <button type="button" id="btn-exit-fullscreen" class="btn btn-secondary" style="display:none; position:absolute; top:15px; right:15px; z-index:20;">✖ Keluar Layar Penuh</button>

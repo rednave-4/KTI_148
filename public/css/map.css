@@ -131,7 +131,7 @@
   justify-content: center;
   align-items: center;
   transform-origin: center center;
-  transition: transform 0.15s ease-out;
+  transition: transform 0.12s ease-out;
   cursor: grab;
 }
 
@@ -155,12 +155,11 @@
   cursor: pointer;
 }
 
-.map-location.active {
-  
-}
-
 .map-location-highlight {
   pointer-events: none;
+  animation: pulse-highlight 2s infinite;
+  stroke: #f59e0b !important;
+  stroke-dasharray: 10 5;
 }
 
 .location-info-panel {
@@ -208,12 +207,6 @@ html.dark .info-badge {
   0% { opacity: 1; stroke-width: 5; filter: drop-shadow(0 0 5px rgba(245, 158, 11, 0.6)); }
   50% { opacity: 0.6; stroke-width: 8; filter: drop-shadow(0 0 15px rgba(245, 158, 11, 1)); }
   100% { opacity: 1; stroke-width: 5; filter: drop-shadow(0 0 5px rgba(245, 158, 11, 0.6)); }
-}
-
-.map-location-highlight {
-  animation: pulse-highlight 2s infinite;
-  stroke: #f59e0b !important;
-  stroke-dasharray: 10 5; 
 }
 
 .map-legend {
@@ -294,7 +287,7 @@ html.dark #svg-container svg {
 
 .route-line {
   fill: none;
-  stroke: #2563eb; 
+  stroke: #2563eb;
   stroke-width: 8;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -324,14 +317,129 @@ html.dark #svg-container svg {
   pointer-events: none;
 }
 
-html.dark #route-info { background: #1e3a8a; border-color: #1e40af; }
-html.dark #route-info h4 { color: #bfdbfe; }
-html.dark #route-info p { color: #dbeafe; }
-
 .map-viewport.is-fullscreen #btn-exit-fullscreen {
   display: block !important;
 }
 
-#svg-container {
-  transition: transform 0.12s ease-out;
+/* ==================== TAHAP 5: RUTE & GPS ==================== */
+
+/* Kartu info rute */
+.route-info-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--primary);
+  border-radius: 10px;
+  padding: 1.1rem 1.25rem;
+  margin-bottom: 1.5rem;
+  box-shadow: var(--shadow);
+}
+html.dark .route-info-card {
+  background: #1e293b;
+  border-color: #334155;
+  border-left-color: var(--primary);
+}
+
+/* Langkah navigasi */
+.route-step {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.4rem 0;
+  font-size: 0.88rem;
+  color: var(--text);
+  border-bottom: 1px dashed var(--border);
+}
+.route-step:last-child { border-bottom: none; }
+.route-step-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: white;
+  font-size: 0.78rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.route-step-distance {
+  margin-left: auto;
+  font-weight: 700;
+  color: var(--text-light);
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+
+/* Marker rute bergerak */
+.route-marker-moving {
+  filter: drop-shadow(0 0 6px rgba(16, 185, 129, 0.85));
+}
+
+/* Kotak kegiatan berlangsung di panel gedung */
+.ongoing-box {
+  background: rgba(16, 185, 129, 0.08);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  border-radius: 8px;
+  padding: 0.7rem 0.85rem;
+  margin: 0.75rem 0;
+}
+html.dark .ongoing-box {
+  background: rgba(16, 185, 129, 0.15);
+  border-color: rgba(16, 185, 129, 0.4);
+}
+.ongoing-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #059669;
+  margin-bottom: 0.4rem;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+html.dark .ongoing-title { color: #34d399; }
+.ongoing-item {
+  display: block;
+  padding: 0.35rem 0;
+  text-decoration: none;
+  color: var(--text);
+  border-bottom: 1px dashed var(--border);
+  font-size: 0.85rem;
+}
+.ongoing-item:last-child { border-bottom: none; }
+.ongoing-item:hover { color: var(--primary); }
+.ongoing-item small {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--text-light);
+  margin-top: 0.1rem;
+}
+
+/* Marker GPS */
+.gps-marker {
+  fill: #3b82f6;
+  stroke: #ffffff;
+  stroke-width: 3;
+  filter: drop-shadow(0 0 8px rgba(59, 130, 246, 0.9));
+}
+.gps-marker-ring {
+  fill: none;
+  stroke: #3b82f6;
+  stroke-width: 2;
+  opacity: 0.6;
+  animation: gps-ring-anim 2s ease-out infinite;
+}
+@keyframes gps-ring-anim {
+  0%   { r: 10; opacity: 0.6; }
+  100% { r: 34; opacity: 0; }
+}
+.gps-label {
+  font-size: 13px;
+  font-weight: 700;
+  fill: #1d4ed8;
+  text-anchor: middle;
+  pointer-events: none;
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 3px;
 }
