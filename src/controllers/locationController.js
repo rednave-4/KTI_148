@@ -1,4 +1,8 @@
 const pool = require('../config/database');
+const { saveUploadedFile } = require('../utils/uploadHelper');
+
+const isPg = Boolean(pool && pool.isPostgres);
+const likeOp = isPg ? 'ILIKE' : 'LIKE';
 
 exports.getLocations = async (req, res, next) => {
   try {
@@ -31,7 +35,7 @@ exports.searchLocations = async (req, res, next) => {
       LEFT JOIN locations p ON l.parent_location_id = p.location_id
       LEFT JOIN map_elements me ON l.location_id = me.location_id
       LEFT JOIN maps m ON me.map_id = m.map_id
-      WHERE l.is_active = 1 AND (l.name LIKE ? OR l.description LIKE ?)
+      WHERE l.is_active = 1 AND (l.name ${likeOp} ? OR l.description ${likeOp} ?)
       LIMIT 10
     `, [searchTerm, searchTerm]);
 
@@ -73,6 +77,7 @@ exports.getNavigationData = async (req, res, next) => {
     if (locRows.length === 0) {
       return res.status(404).json({ success: false, message: 'Lokasi tidak ditemukan.' });
     }
+
     const location = locRows[0];
     const [mapRows] = await pool.execute(`
       SELECT m.map_id, m.map_name, m.map_type, m.svg_path, me.svg_element_id
@@ -80,9 +85,10 @@ exports.getNavigationData = async (req, res, next) => {
       JOIN maps m ON me.map_id = m.map_id
       WHERE me.location_id = ?
     `, [id]);
+
     return res.json({
       success: true,
-      location: location,
+      location,
       map_info: mapRows.length > 0 ? mapRows[0] : null
     });
   } catch (error) {
@@ -147,7 +153,7 @@ exports.createLocation = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Nama dan Tipe wajib diisi.' });
     }
 
-    const photo_url = req.file ? `/uploads/locations/${req.file.filename}` : null;
+    const photo_url = req.file ? await saveUploadedFile(req.file, 'locations') : null;
 
     const [result] = await pool.execute(`
       INSERT INTO locations (name, location_type, parent_location_id, description, sort_order, photo_url)
@@ -167,7 +173,7 @@ exports.updateLocation = async (req, res, next) => {
     const [existing] = await pool.execute('SELECT photo_url FROM locations WHERE location_id = ?', [id]);
     let photo_url = existing[0]?.photo_url || null;
     if (req.file) {
-      photo_url = `/uploads/locations/${req.file.filename}`;
+      photo_url = await saveUploadedFile(req.file, 'locations');
     }
 
     await pool.execute(`
@@ -251,6 +257,37 @@ exports.getAdminMapElements = async (req, res, next) => {
   }
 };
 
+async function persistMapElement(map_id, location_id, svg_element_id) {
+  const effectiveMapId = map_id || 1;
+  const cleanSvgId = String(svg_element_id).trim();
+
+  await pool.execute(
+    'DELETE FROM map_elements WHERE map_id = ? AND svg_element_id = ?',
+    [effectiveMapId, cleanSvgId]
+  );
+
+  const [result] = await pool.execute(
+    'INSERT INTO map_elements (map_id, location_id, svg_element_id) VALUES (?, ?, ?)',
+    [effectiveMapId, location_id, cleanSvgId]
+  );
+
+  return result.insertId;
+}
+
+exports.saveMapElement = async (req, res, next) => {
+  try {
+    const { map_id, location_id, svg_element_id } = req.body;
+    if (!location_id || !svg_element_id) {
+      return res.status(400).json({ success: false, message: 'Data tidak lengkap.' });
+    }
+
+    const insertId = await persistMapElement(map_id, location_id, svg_element_id);
+    return res.json({ success: true, message: 'Pemetaan berhasil disimpan.', id: insertId });
+  } catch (error) {
+    next(error);
+  }
+};
+
 exports.upsertMapElement = async (req, res, next) => {
   try {
     const { map_id, location_id, svg_element_id } = req.body;
@@ -261,20 +298,11 @@ exports.upsertMapElement = async (req, res, next) => {
       });
     }
 
-    await pool.execute('DELETE FROM map_elements WHERE map_id = ? AND svg_element_id = ?', [
-      map_id,
-      svg_element_id.trim()
-    ]);
-
-    const [result] = await pool.execute(
-      'INSERT INTO map_elements (map_id, location_id, svg_element_id) VALUES (?, ?, ?)',
-      [map_id, location_id, svg_element_id.trim()]
-    );
-
+    const insertId = await persistMapElement(map_id, location_id, svg_element_id);
     return res.status(201).json({
       success: true,
       message: 'Mapping elemen SVG berhasil disimpan.',
-      id: result.insertId
+      id: insertId
     });
   } catch (error) {
     next(error);

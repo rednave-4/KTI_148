@@ -1,30 +1,42 @@
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
-const posterDir = process.env.UPLOAD_DIR ? path.resolve(process.env.UPLOAD_DIR) : path.resolve(__dirname, '../../public/uploads/posters');
+
+const useBlob = Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+
+const posterDir = process.env.UPLOAD_DIR
+  ? path.resolve(process.env.UPLOAD_DIR)
+  : path.resolve(__dirname, '../../public/uploads/posters');
 const locationDir = path.resolve(__dirname, '../../public/uploads/locations');
 
-fs.mkdirSync(posterDir, { recursive: true });
-fs.mkdirSync(locationDir, { recursive: true });
+if (!useBlob) {
+  fs.mkdirSync(posterDir, { recursive: true });
+  fs.mkdirSync(locationDir, { recursive: true });
+}
 
-const storage = multer.diskStorage({
-    destination: function (req, file, cb) {
-        if (file.fieldname === 'photo')cb(null, locationDir);
-        else cb(null, posterDir);
-    },
-    filename: function (req, file, cb) {
-        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+const storage = useBlob
+  ? multer.memoryStorage()
+  : multer.diskStorage({
+      destination(req, file, cb) {
+        cb(null, file.fieldname === 'photo' ? locationDir : posterDir);
+      },
+      filename(req, file, cb) {
+        const unique = Date.now() + '-' + Math.round(Math.random() * 1e9);
         const ext = path.extname(file.originalname).toLowerCase();
-        cb(null, file.fieldname + '-' + uniqueSuffix + ext);
-    }
-});
+        cb(null, file.fieldname + '-' + unique + ext);
+      }
+    });
 
 const fileFilter = (req, file, cb) => {
-    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
-    if (allowedTypes.includes(file.mimetype)) cb(null, true);
-    else cb(new Error('Format file tidak didukung. Gunakan JPG, PNG, atau WEBP.'), false);
+  const allowed = ['image/jpeg', 'image/png', 'image/webp'];
+  if (allowed.includes(file.mimetype)) cb(null, true);
+  else cb(new Error('Format file tidak didukung. Gunakan JPG, PNG, atau WEBP.'), false);
 };
 
-const upload = multer({storage: storage, fileFilter: fileFilter, limits: { fileSize: 15 * 1024 * 1024 }});
+const upload = multer({
+  storage,
+  fileFilter,
+  limits: { fileSize: 4 * 1024 * 1024 } // 4 MB, aman di bawah limit Vercel 4.5 MB
+});
 
 module.exports = upload;

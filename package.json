@@ -17,7 +17,9 @@
   "author": "Tim KTI SMA Negeri 10 Samarinda",
   "license": "ISC",
   "dependencies": {
+    "@vercel/blob": "^3.0.0",
     "argon2": "^0.41.1",
+    "connect-pg-simple": "^10.0.0",
     "dotenv": "^16.4.5",
     "express": "^4.21.0",
     "express-rate-limit": "^7.4.0",
@@ -26,6 +28,7 @@
     "helmet": "^7.1.0",
     "multer": "^2.5.0",
     "mysql2": "^3.11.3",
+    "pg": "^8.23.1",
     "slugify": "^1.6.6"
   },
   "devDependencies": {

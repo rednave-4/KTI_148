@@ -3,6 +3,10 @@ const path = require('path');
 const db = require('./database');
 
 async function initializeDatabase() {
+  if (process.env.DATABASE_URL) {
+    console.log('ℹ️ Mode PostgreSQL/Supabase: lewati initDb. Jalankan migrasi/schema manual.');
+    return;
+  }
   try {
     const schemaPath = path.resolve(__dirname, '../../database/schema.sql'); 
     if (!fs.existsSync(schemaPath)) {

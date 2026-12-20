@@ -3,29 +3,44 @@ const path = require('path');
 const helmet = require('helmet');
 const session = require('express-session');
 require('dotenv').config();
+
+const db = require('./config/database');
 const app = express();
 
 app.use(helmet({
-  contentSecurityPolicy: false 
+  contentSecurityPolicy: false
 }));
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 app.set('trust proxy', 1);
+
+let sessionStore;
+if (process.env.DATABASE_URL && db.rawPool) {
+  const pgSession = require('connect-pg-simple')(session);
+  sessionStore = new pgSession({
+    pool: db.rawPool,
+    tableName: 'session',
+    createTableIfMissing: true
+  });
+}
+
+const isProduction = process.env.NODE_ENV === 'production';
+
 app.use(session({
-  secret: process.env.SESSION_SECRET || process.env.SESSION_SESSION_SECRET || 'rahasia_sekolah_123',
+  store: sessionStore,
+  secret: process.env.SESSION_SECRET || 'rahasia_sekolah_123',
   resave: false,
   saveUninitialized: false,
   proxy: true,
   cookie: {
-    secure: process.env.NODE_ENV === 'production', 
+    secure: isProduction,
     httpOnly: true,
-    sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
-    maxAge: 24 * 60 * 60 * 1000 
+    sameSite: isProduction ? 'none' : 'lax',
+    maxAge: 24 * 60 * 60 * 1000
   }
 }));
-
 
 const authRoutes = require('./routes/authRoutes');
 const announcementRoutes = require('./routes/announcementRoutes');
