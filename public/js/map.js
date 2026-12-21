@@ -13,8 +13,8 @@ let startY = 0;
 
 // ====== TAHAP 5: Konstanta GPS & Animation ======
 // Koordinat pusat Kampus A SMAN 10 Samarinda (perkiraan; silakan ganti sesuai Google Maps)
-const SCHOOL_CENTER = { lat: -0.4874, lon: 117.1494 };
-const SCHOOL_RADIUS_M = 300; // radius toleransi area sekolah (meter)
+const SCHOOL_CENTER = { lat: -0.5525250464587068, lon: 117.12096365939597 };
+const SCHOOL_RADIUS_M = 600; // radius toleransi area sekolah (meter)
 let gpsWatchId = null;
 let routeAnimationFrame = null;
 
